@@ -134,9 +134,14 @@ def lol(ahora):
             "tables": "MatchSchedule", "order_by": "DateTime_UTC",
             "fields": "Team1,Team2,Team1Score,Team2Score,DateTime_UTC,BestOf,OverviewPage",
             "where": f"DateTime_UTC > '{desde:%Y-%m-%d}' AND DateTime_UTC < '{hasta:%Y-%m-%d}'"})
-        d = json.loads(bajar(url))
-        if "error" in d:
-            raise RuntimeError(d["error"].get("info", "error de Leaguepedia"))
+        for espera in (30, 60, 90, 0):
+            d = json.loads(bajar(url))
+            if "error" not in d:
+                break
+            info = d["error"].get("info", "error de Leaguepedia")
+            if "rate" not in info.lower() or not espera:
+                raise RuntimeError(info)
+            time.sleep(espera)
         rs = [x.get("title", {}) for x in d.get("cargoquery", [])]
         for x in rs:
             t1, t2, f = x.get("Team1") or "", x.get("Team2") or "", x.get("DateTime UTC") or x.get("DateTime_UTC") or ""
@@ -229,7 +234,7 @@ def valorant(ahora, viejo):
     return sorted(l for l in filas.values() if l[:10] >= corte)
 
 
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?limit=1000&dates={}-{}"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?limit=500&dates={}-{}"
 ESPN_LIGAS = {"chi.1": "Chile, Primera División", "chi.2": "Chile, Primera B",
               "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana"}
 
@@ -239,9 +244,20 @@ def espn(ahora):
     jug, prox = {}, []
     desde, hasta = ahora - timedelta(days=400), ahora + timedelta(days=21)
     for cod, nombre in ESPN_LIGAS.items():
-        d = json.loads(bajar(ESPN.format(cod, f"{desde:%Y%m%d}", f"{hasta:%Y%m%d}")))
+        eventos, ini = {}, desde
+        try:
+            while ini <= hasta:
+                fin = min(ini + timedelta(days=59), hasta)
+                d = json.loads(bajar(ESPN.format(cod, f"{ini:%Y%m%d}", f"{fin:%Y%m%d}")))
+                for ev in d.get("events", []):
+                    eventos[ev.get("id") or len(eventos)] = ev
+                ini = fin + timedelta(days=1)
+                time.sleep(0.5)
+        except Exception as e:
+            print("AVISO ESPN", nombre, e)
+            continue
         filas = []
-        for ev in d.get("events", []):
+        for ev in eventos.values():
             c = (ev.get("competitions") or [{}])[0]
             eq = {x.get("homeAway"): x for x in c.get("competitors", [])}
             if "home" not in eq or "away" not in eq:
