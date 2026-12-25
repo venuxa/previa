@@ -236,80 +236,49 @@ def valorant(ahora, viejo):
     return sorted(l for l in filas.values() if l[:10] >= corte)
 
 
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}-{}"
-ESPN_LIGAS = {"chi.1": "Chile, Primera División", "chi.2": "Chile, Primera B",
-              "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana"}
+HL = "https://soccer.highlightly.net/matches"
 
 
-def espn(ahora):
-    """Resultados de unos 13 meses y partidos de las próximas 3 semanas desde ESPN."""
-    jug, prox = {}, []
-    desde, hasta = ahora - timedelta(days=400), ahora + timedelta(days=21)
-    for cod, nombre in ESPN_LIGAS.items():
-        eventos, malos = {}, []
+def hl_get(params):
+    import os
+    from urllib.parse import urlencode
+    clave = os.environ.get("HIGHLIGHTLY_KEY", "")
+    if not clave:
+        raise RuntimeError("falta el secreto HIGHLIGHTLY_KEY")
+    pedido = Request(HL + "?" + urlencode(params), headers={"x-rapidapi-key": clave, "User-Agent": "Mozilla/5.0 (Previa)"})
+    with urlopen(pedido, timeout=40) as r:
+        return json.loads(r.read().decode("utf-8"))
 
-        def pedir(ini, fin):
-            if len(malos) >= 3:
-                return
-            try:
-                d = json.loads(bajar(ESPN.format(cod, f"{ini:%Y%m%d}", f"{fin:%Y%m%d}")))
-                for ev in d.get("events", []):
-                    eventos[ev.get("id") or len(eventos)] = ev
-                time.sleep(0.3)
-            except Exception as e:
-                if (fin - ini).days < 7:
-                    malos.append(str(e))
-                    return
-                mitad = ini + (fin - ini) / 2
-                pedir(ini, mitad)
-                pedir(mitad + timedelta(days=1), fin)
 
-        ini = desde
-        while ini <= hasta:
-            fin = min(ini + timedelta(days=13), hasta)
-            pedir(ini, fin)
-            ini = fin + timedelta(days=1)
-        if malos:
-            print("AVISO ESPN", nombre, f"{len(malos)} días sin datos:", malos[0][:150])
-        if not eventos:
-            continue
-        filas = []
-        for ev in eventos.values():
-            c = (ev.get("competitions") or [{}])[0]
-            eq = {x.get("homeAway"): x for x in c.get("competitors", [])}
-            if "home" not in eq or "away" not in eq:
-                continue
-            h, a = eq["home"], eq["away"]
-            nh, na = h.get("team", {}).get("displayName", ""), a.get("team", {}).get("displayName", "")
-            try:
-                f = datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).astimezone(CHILE)
-            except Exception:
-                continue
-            if (ev.get("status") or {}).get("type", {}).get("completed"):
-                def st(x, *n):
-                    for s in x.get("statistics", []) or []:
-                        if s.get("name") in n:
-                            try:
-                                return str(int(float(s.get("displayValue"))))
-                            except (TypeError, ValueError):
-                                return ""
-                    return ""
-                def tarj(x):
-                    y, r = st(x, "yellowCards"), st(x, "redCards")
-                    return "" if y == "" else str(int(y) + int(r or 0))
+def chile(ahora):
+    """Primera División de Chile desde Highlightly: temporada actual y anterior."""
+    jug, prox = [], []
+    for temporada in (ahora.year - 1, ahora.year):
+        offset = 0
+        while True:
+            d = hl_get({"countryCode": "CL", "leagueName": "Primera División", "season": temporada,
+                        "limit": 100, "offset": offset})
+            datos = d.get("data", [])
+            for x in datos:
                 try:
-                    g, k = str(int(float(h.get("score")))), str(int(float(a.get("score"))))
-                except (TypeError, ValueError):
+                    f = datetime.fromisoformat(x["date"].replace("Z", "+00:00")).astimezone(CHILE)
+                except Exception:
                     continue
-                filas.append(";".join(map(limpia, [f"{f:%Y-%m-%d}", nh, na, g, k,
-                    st(h, "totalShots"), st(a, "totalShots"), st(h, "shotsOnTarget"), st(a, "shotsOnTarget"),
-                    st(h, "wonCorners"), st(a, "wonCorners"), tarj(h), tarj(a), ""])))
-            elif f >= ahora - timedelta(hours=3):
-                prox.append(";".join(map(limpia, [nombre, f"{f:%Y-%m-%dT%H:%M}", nh, na, "", "", "", "", "", "", ""])))
-        if filas:
-            jug["espn-" + cod.replace(".", "-")] = (nombre, sorted(filas))
-        time.sleep(1)
-    return jug, prox
+                h, a = x.get("homeTeam", {}).get("name", ""), x.get("awayTeam", {}).get("name", "")
+                st = x.get("state", {}) or {}
+                desc = st.get("description", "")
+                sc = (st.get("score") or {}).get("current") or ""
+                if desc.startswith("Finished") and "-" in sc:
+                    g, k = [s.strip() for s in sc.split("-", 1)]
+                    jug.append(";".join(map(limpia, [f"{f:%Y-%m-%d}", h, a, g, k] + [""] * 9)))
+                elif desc in ("Not started", "To be announced") and f >= ahora - timedelta(hours=3) and f <= ahora + timedelta(days=21):
+                    prox.append(";".join(map(limpia, ["Chile, Primera División", f"{f:%Y-%m-%dT%H:%M}", h, a] + [""] * 7)))
+            offset += len(datos)
+            total = (d.get("pagination") or {}).get("totalCount", 0)
+            if not datos or offset >= total or offset >= 1000:
+                break
+            time.sleep(1)
+    return sorted(set(jug)), sorted(set(prox))
 
 
 def main():
@@ -351,15 +320,14 @@ def main():
         except Exception as e:
             avisos.append(f"{n}: {e}")
 
+    ep = []
     try:
-        ej, ep = espn(ahora)
-        for k, (n, f) in ej.items():
-            ligas[k] = {"nombre": n, "filas": "\n".join(f), "act": act}
-        if ej:
+        cj, ep = chile(ahora)
+        if cj:
+            ligas["chile-1"] = {"nombre": "Chile, Primera División", "filas": "\n".join(cj), "act": act}
             bien += 1
     except Exception as e:
-        ep = []
-        avisos.append(f"ESPN: {e}")
+        avisos.append(f"Chile: {str(e)[:150]}")
 
     fx, ok_fx = [], False
     for url, pagina, final in ((BASE + "fixtures.csv", "matches.php", "fixtures.csv"),
