@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 actualizar.py
+        env:
+          ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
       - run: |
           git config user.name "previa"
           git config user.email "previa@users.noreply.github.com"
