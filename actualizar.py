@@ -191,12 +191,12 @@ def marcador(x):
     return "", ""
 
 
-def cuotas(x):
+def cuotas(x, pref=("181", "187975")):
     """Cuota de ganador de Pinnacle, si viene."""
     libros = x.get("bookmakerOdds") or {}
     libro = libros.get("pinnacle") or next(iter(libros.values()), None) or {}
     mercados = libro.get("markets") or {}
-    for mid in ["181", "187975"] + list(mercados):
+    for mid in list(pref) + list(mercados):
         m = mercados.get(mid)
         if not m:
             continue
@@ -207,10 +207,10 @@ def cuotas(x):
     return "", ""
 
 
-def valorant(ahora, viejo):
+def deporte(ahora, viejo, sport, filtro, pref, nombre):
     hoy = ahora.date()
-    fx = odds_get("fixtures", sportId=18, **{"from": f"{hoy - timedelta(days=4)}", "to": f"{hoy + timedelta(days=5)}"}) or []
-    fx = [x for x in fx if es_valorant(x)]
+    fx = odds_get("fixtures", sportId=sport, **{"from": f"{hoy - timedelta(days=4)}", "to": f"{hoy + timedelta(days=5)}"}) or []
+    fx = [x for x in fx if filtro(x)]
     filas = {}
     for l in viejo.split("\n"):
         c = l.split(";")
@@ -222,7 +222,7 @@ def valorant(ahora, viejo):
         time.sleep(2)
         r = odds_get("odds-by-tournaments", bookmaker="pinnacle", tournamentIds=",".join(tids[:10])) or []
         for x in (r if isinstance(r, list) else r.get("data", [])):
-            odds[str(x.get("fixtureId"))] = cuotas(x)
+            odds[str(x.get("fixtureId"))] = cuotas(x, pref)
     for x in fx:
         fid = str(x.get("fixtureId"))
         a, b = marcador(x)
@@ -231,7 +231,7 @@ def valorant(ahora, viejo):
             v = filas[fid].split(";")
             ca, cb = v[6], v[7]
         f = (x.get("startTime") or "")[:16].replace("T", " ")
-        filas[fid] = ";".join(map(limpia, [f, x.get("tournamentName") or "Valorant", x.get("participant1Name") or "", x.get("participant2Name") or "", a, b, ca, cb, fid]))
+        filas[fid] = ";".join(map(limpia, [f, x.get("tournamentName") or nombre, x.get("participant1Name") or "", x.get("participant2Name") or "", a, b, ca, cb, fid]))
     corte = f"{hoy - timedelta(days=200)}"
     return sorted(l for l in filas.values() if l[:10] >= corte)
 
@@ -279,6 +279,106 @@ def chile(ahora):
                 break
             time.sleep(1)
     return sorted(set(jug)), sorted(set(prox))
+
+
+
+def valorant(ahora, viejo):
+    return deporte(ahora, viejo, 18, es_valorant, ("181", "187975"), "Valorant")
+
+
+def es_tour(x):
+    t = " ".join(str(x.get(k) or "") for k in ("categoryName", "tournamentName")).upper()
+    return ("ATP" in t or "WTA" in t or "GRAND SLAM" in t or "AUSTRALIAN OPEN" in t) and "DOUBLES" not in t and "DOBLES" not in t
+
+
+def tenis(ahora, viejo):
+    return deporte(ahora, viejo, 12, es_tour, ("121",), "Tenis")
+
+
+
+TD = "http://www.tennis-data.co.uk/"
+
+
+def bajar_bytes(url):
+    error = None
+    for intento in range(3):
+        try:
+            with urlopen(Request(url, headers={"User-Agent": "Mozilla/5.0 (Previa, uso personal)"}), timeout=60) as r:
+                return r.read()
+        except Exception as e:
+            error = e
+            if getattr(e, "code", 500) in (400, 401, 403, 404):
+                break
+            time.sleep(3 * (intento + 1))
+    raise RuntimeError(f"{url}: {error}")
+
+
+def leer_xlsx(b):
+    """Lee la primera hoja de un .xlsx sin librerías extra."""
+    import zipfile
+    import xml.etree.ElementTree as ET
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    z = zipfile.ZipFile(io.BytesIO(b))
+    comp = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
+            comp.append("".join(t.text or "" for t in si.iter("{%s}t" % ns["m"])))
+    hoja = sorted(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))[0]
+    filas = []
+    for row in ET.fromstring(z.read(hoja)).iter("{%s}row" % ns["m"]):
+        d = {}
+        for c in row.findall("m:c", ns):
+            col = re.sub(r"\d", "", c.get("r", ""))
+            v = c.find("m:v", ns)
+            if c.get("t") == "s" and v is not None:
+                val = comp[int(v.text)]
+            elif c.get("t") == "inlineStr":
+                val = "".join(t.text or "" for t in c.iter("{%s}t" % ns["m"]))
+            else:
+                val = v.text if v is not None else ""
+            d[col] = val
+        filas.append(d)
+    if not filas:
+        return []
+    cab = filas[0]
+    return [{cab[k]: v for k, v in f.items() if k in cab} for f in filas[1:]]
+
+
+def fecha_excel(v):
+    try:
+        return (datetime(1899, 12, 30) + timedelta(days=float(v))).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        f = fecha(str(v)) or None
+        return f"{f:%Y-%m-%d}" if f else ""
+
+
+def tenis_historia(ahora):
+    """Resultados ATP y WTA de Tennis-Data.co.uk, del año pasado y este."""
+    o, bien = [], 0
+    for y in (ahora.year - 2, ahora.year - 1, ahora.year):
+        for tour, carpeta in (("ATP", f"{y}"), ("WTA", f"{y}w")):
+            filas = None
+            for ext in ("xlsx", "xls"):
+                try:
+                    b = bajar_bytes(f"{TD}{carpeta}/{y}.{ext}")
+                    if ext == "xlsx":
+                        filas = leer_xlsx(b)
+                    break
+                except Exception:
+                    continue
+            if not filas:
+                continue
+            bien += 1
+            for x in filas:
+                f = fecha_excel(x.get("Date"))
+                w, l = x.get("Winner", ""), x.get("Loser", "")
+                if not (f and w and l):
+                    continue
+                o.append(";".join(map(limpia, [f, tour, x.get("Tournament", ""), x.get("Surface", ""), x.get("Round", ""),
+                                                w, l, x.get("Wsets", ""), x.get("Lsets", ""), x.get("Comment", "")])))
+    if not bien:
+        raise RuntimeError("no se pudo bajar ningún año")
+    return sorted(set(o))
 
 
 def main():
@@ -356,6 +456,20 @@ def main():
         except Exception as e:
             avisos.append(f"Valorant: {e}")
 
+    ten_filas = viejo.get("ten", {}).get("filas", "")
+    if ahora.hour < 12 or not ten_filas:
+        try:
+            time.sleep(2)
+            ten_filas = "\n".join(tenis(ahora, ten_filas))
+        except Exception as e:
+            avisos.append(f"Tenis: {e}")
+
+    tenh = viejo.get("tenh", {}).get("filas", "")
+    try:
+        tenh = "\n".join(tenis_historia(ahora))
+    except Exception as e:
+        avisos.append(f"Tennis-Data: {e}")
+
     for a in avisos:
         print("AVISO", a)
     if not bien:
@@ -363,7 +477,9 @@ def main():
     SALIDA.write_text(json.dumps({"act": act, "ligas": ligas, "avisos": [a.split(":")[0] for a in avisos],
                                   "fixtures": {"filas": "\n".join(filter(None, fx)), "act": act},
                                   "lol": {"filas": lol_filas, "act": act},
-                                  "val": {"filas": val_filas, "act": act}}, ensure_ascii=False), "utf-8")
+                                  "val": {"filas": val_filas, "act": act},
+                                  "ten": {"filas": ten_filas, "act": act},
+                                  "tenh": {"filas": tenh, "act": act}}, ensure_ascii=False), "utf-8")
     print(f"Listo: {bien} descargas de ligas y {len(fx)} próximos partidos.")
 
 
