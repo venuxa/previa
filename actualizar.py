@@ -381,6 +381,107 @@ def tenis_historia(ahora):
     return sorted(set(o))
 
 
+
+FPL = "https://fantasy.premierleague.com/api/bootstrap-static/"
+FPL_EQUIPOS = {"Man Utd": "Man United", "Spurs": "Tottenham"}
+POSICION = {1: "Arquero", 2: "Defensa", 3: "Mediocampista", 4: "Delantero"}
+ESTADO = {"i": "Lesionado", "s": "Suspendido", "d": "Duda", "n": "No puede jugar"}
+
+
+def bajas_premier(ahora, viejo):
+    """Bajas de la Premier desde el juego oficial Fantasy. La importancia sale de goles, asistencias y minutos."""
+    d = json.loads(bajar(FPL))
+    nombres = {t["id"]: FPL_EQUIPOS.get(t["name"], t["name"]) for t in d["teams"]}
+    grupos = {}
+    for x in d["elements"]:
+        if x.get("element_type") in POSICION and x.get("status") != "u" and x.get("team") in nombres:
+            grupos.setdefault(nombres[x["team"]], []).append(x)
+    equipos, plantel, vueltas = {}, {}, {}
+    for eq, js in grupos.items():
+        tope = max((x["minutes"] for x in js), default=0) or 1
+        goles = sum(x["goals_scored"] for x in js) or 1
+        mejores = {x["id"] for x in sorted(js, key=lambda x: -x["total_points"])[:2]}
+        goleador = max(js, key=lambda x: x["goals_scored"])
+
+        def rol(x):
+            parte, inv = x["minutes"] / tope, x["goals_scored"] + x["assists"]
+            if (x["element_type"] > 2 and inv >= 3 and inv / goles >= 0.22) or (x["id"] in mejores and parte >= 0.5):
+                return "Figura"
+            return "Titular" if parte >= 0.55 else "Rotación" if parte >= 0.2 else "Pocos minutos"
+
+        fuera = []
+        for x in js:
+            if x.get("status") not in ESTADO:
+                continue
+            # Recambio: alguien disponible del mismo puesto que juega, pero no siempre
+            rec = [y for y in js if y["element_type"] == x["element_type"] and y.get("status") == "a"
+                   and 0.12 <= y["minutes"] / tope < 0.7]
+            rec.sort(key=lambda y: -y["minutes"])
+            fuera.append({"n": x["web_name"], "pos": POSICION[x["element_type"]], "est": ESTADO[x["status"]], "rol": rol(x),
+                          "gol": x["id"] == goleador["id"] and x["goals_scored"] >= 3, "g": x["goals_scored"], "a": x["assists"],
+                          "min": round(100 * x["minutes"] / tope), "info": x.get("news") or "", "f": (x.get("news_added") or "")[:10],
+                          "prob": x.get("chance_of_playing_next_round"), "rec": rec[0]["web_name"] if rec else ""})
+        equipos[eq] = fuera
+        plantel[eq] = [[x["web_name"], POSICION[x["element_type"]], rol(x)] for x in js]
+        # Quienes estaban fuera y ya volvieron, durante tres días
+        hoy, sanos = f"{ahora:%Y-%m-%d}", {x["web_name"] for x in js if x.get("status") == "a"}
+        v = {n: f for n, f in viejo.get("vueltas", {}).get(eq, []) if n in sanos and f >= f"{ahora - timedelta(days=3):%Y-%m-%d}"}
+        for x in viejo.get("equipos", {}).get(eq, []):
+            if x["n"] in sanos:
+                v.setdefault(x["n"], hoy)
+        vueltas[eq] = sorted(v.items())
+    return {"equipos": equipos, "plantel": plantel, "vueltas": vueltas, "act": f"{ahora:%Y-%m-%dT%H:%M:%SZ}"}
+
+
+NOMBRE_NOTICIA = {"Ath Madrid": "Atlético de Madrid", "Ath Bilbao": "Athletic Club", "Sociedad": "Real Sociedad", "Betis": "Real Betis",
+                  "Celta": "Celta de Vigo", "Vallecano": "Rayo Vallecano", "Espanol": "Espanyol", "Man United": "Manchester United",
+                  "Man City": "Manchester City", "Nott'm Forest": "Nottingham Forest", "Milan": "AC Milan", "Paris SG": "PSG",
+                  "Ein Frankfurt": "Eintracht Frankfurt", "M'gladbach": "Borussia Mönchengladbach", "Sp Lisbon": "Sporting de Lisboa",
+                  "Leverkusen": "Bayer Leverkusen", "Dortmund": "Borussia Dortmund"}
+CLAVES = re.compile(r"lesi[oó]n|lesiona|\bbajas?\b|\bduda|suspendid|sancionad|molestia|se retir|se pierde|injur|ruled out|sidelined|doubt|suspended|withdr", re.I)
+
+
+def noticias(ahora, partidos):
+    """Titulares de lesiones de los últimos cuatro días, desde el RSS de Google Noticias."""
+    import xml.etree.ElementTree as ET
+    from email.utils import parsedate_to_datetime
+    from urllib.parse import urlencode
+    nombres = []
+    for f, a, b, tipo in sorted(partidos):
+        for n in (a, b):
+            if n and (n, tipo) not in nombres:
+                nombres.append((n, tipo))
+    o, fallas = {}, 0
+    for n, tipo in nombres[:70]:
+        busca = NOMBRE_NOTICIA.get(n, n)
+        if "," in busca:
+            busca = " ".join(reversed([p.strip() for p in busca.split(",", 1)]))
+        url = "https://news.google.com/rss/search?" + urlencode({
+            "q": f'"{busca}" {tipo} (lesión OR baja OR suspendido OR injury) when:4d', "hl": "es-419", "gl": "CL", "ceid": "CL:es-419"})
+        try:
+            items = ET.fromstring(bajar(url)).iter("item")
+        except Exception as e:
+            fallas += 1
+            if fallas >= 3:
+                if not o:
+                    raise RuntimeError(str(e)[-80:])
+                break
+            continue
+        palabra = clave(max(re.split(r"[ .]", busca), key=len))
+        l = []
+        for it in items:
+            t, u = it.findtext("title") or "", it.findtext("link") or ""
+            if u.startswith("https://") and CLAVES.search(t) and palabra in clave(t):
+                try:
+                    f = f"{parsedate_to_datetime(it.findtext('pubDate')):%Y-%m-%d}"
+                except Exception:
+                    f = ""
+                l.append([f, t[:180], u])
+        o[n] = sorted(l, reverse=True)[:4]
+        time.sleep(0.6)
+    return o
+
+
 def main():
     ahora = datetime.now(timezone.utc)
     viejo = json.loads(SALIDA.read_text("utf-8")) if SALIDA.exists() else {}
@@ -470,6 +571,22 @@ def main():
     except Exception as e:
         avisos.append(f"Tennis-Data: {e}")
 
+    bajas = viejo.get("bajas", {})
+    try:
+        bajas = bajas_premier(ahora, bajas)
+    except Exception as e:
+        avisos.append(f"Bajas de la Premier: {str(e)[:150]}")
+
+    noti = viejo.get("noticias", {})
+    try:
+        ya, lim = f"{ahora.astimezone(CHILE):%Y-%m-%dT%H:%M}", f"{ahora.astimezone(CHILE) + timedelta(days=4):%Y-%m-%dT%H:%M}"
+        pt = [(c[1], c[2], c[3], "") for c in (l.split(";") for l in fx) if len(c) > 3 and ya <= c[1] <= lim]
+        ya, lim = f"{ahora:%Y-%m-%d %H:%M}", f"{ahora + timedelta(days=2):%Y-%m-%d %H:%M}"
+        pt += [(c[0].replace(" ", "T"), c[2], c[3], "tenis") for c in (l.split(";") for l in ten_filas.split("\n")) if len(c) > 3 and ya <= c[0] <= lim]
+        noti = {"act": act, "por": noticias(ahora, pt)}
+    except Exception as e:
+        avisos.append(f"Noticias: {str(e)[:150]}")
+
     for a in avisos:
         print("AVISO", a)
     if not bien:
@@ -479,8 +596,10 @@ def main():
                                   "lol": {"filas": lol_filas, "act": act},
                                   "val": {"filas": val_filas, "act": act},
                                   "ten": {"filas": ten_filas, "act": act},
-                                  "tenh": {"filas": tenh, "act": act}}, ensure_ascii=False), "utf-8")
+                                  "tenh": {"filas": tenh, "act": act},
+                                  "bajas": bajas, "noticias": noti}, ensure_ascii=False), "utf-8")
     print(f"Listo: {bien} descargas de ligas y {len(fx)} próximos partidos.")
+    print(f"Bajas de la Premier: {sum(map(len, bajas.get('equipos', {}).values()))}. Titulares de lesiones: {sum(map(len, noti.get('por', {}).values()))}.")
 
 
 if __name__ == "__main__":
