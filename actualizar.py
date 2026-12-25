@@ -234,7 +234,7 @@ def valorant(ahora, viejo):
     return sorted(l for l in filas.values() if l[:10] >= corte)
 
 
-ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?limit=500&dates={}-{}"
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}-{}"
 ESPN_LIGAS = {"chi.1": "Chile, Primera División", "chi.2": "Chile, Primera B",
               "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana"}
 
@@ -244,17 +244,30 @@ def espn(ahora):
     jug, prox = {}, []
     desde, hasta = ahora - timedelta(days=400), ahora + timedelta(days=21)
     for cod, nombre in ESPN_LIGAS.items():
-        eventos, ini = {}, desde
-        try:
-            while ini <= hasta:
-                fin = min(ini + timedelta(days=59), hasta)
+        eventos, malos = {}, []
+
+        def pedir(ini, fin):
+            try:
                 d = json.loads(bajar(ESPN.format(cod, f"{ini:%Y%m%d}", f"{fin:%Y%m%d}")))
                 for ev in d.get("events", []):
                     eventos[ev.get("id") or len(eventos)] = ev
-                ini = fin + timedelta(days=1)
-                time.sleep(0.5)
-        except Exception as e:
-            print("AVISO ESPN", nombre, e)
+                time.sleep(0.3)
+            except Exception as e:
+                if (fin - ini).days < 1:
+                    malos.append(str(e))
+                    return
+                mitad = ini + (fin - ini) / 2
+                pedir(ini, mitad)
+                pedir(mitad + timedelta(days=1), fin)
+
+        ini = desde
+        while ini <= hasta:
+            fin = min(ini + timedelta(days=13), hasta)
+            pedir(ini, fin)
+            ini = fin + timedelta(days=1)
+        if malos:
+            print("AVISO ESPN", nombre, f"{len(malos)} días sin datos:", malos[0][:150])
+        if not eventos:
             continue
         filas = []
         for ev in eventos.values():
