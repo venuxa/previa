@@ -91,6 +91,8 @@ th button{border:0;padding:0;min-height:0;color:inherit}th[aria-sort] button{tex
 .btr{width:100%;max-width:2.6rem;height:9rem;background:var(--bg);border-radius:.4rem;display:flex;align-items:flex-end;overflow:hidden}
 .bfill{width:100%;border-radius:.4rem .4rem 0 0}.bfill.ok{background:var(--ok)}.bfill.mid{background:#f5b301}.bfill.bad{background:var(--bad)}
 .bp{font-size:.8rem;font-weight:700}.bl{font-size:.72rem;color:var(--soft);text-align:center}
+.tend{background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin-bottom:1rem;overflow-x:auto}.tend td,.tend th{text-align:center;padding:.45rem .3rem}.tend td:first-child,.tend th:first-child{text-align:left;color:var(--soft)}.tc{font-weight:700}.tc.ok{color:var(--ok)}.tc.mid{color:#f5b301}.tc.bad{color:var(--bad)}
+.calc{background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin-bottom:1rem}.crow{display:grid;grid-template-columns:1fr auto 5.5rem;gap:.3rem .6rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}.crow input{width:100%;padding:.35rem;border-radius:.4rem;border:1px solid var(--line);background:var(--bg);color:var(--ink)}.crow>span:last-child{grid-column:1/-1;font-weight:700}.crow .ok{color:var(--ok)}.crow .bad{color:var(--bad)}
 </style>
 </head>
 <body><div class="wrap">
@@ -402,9 +404,13 @@ function vModelo(p){const k=p._k;if(p.juego!=='futbol')return h('p',{class:'boar
  const lin=m=>{if(!R[m])return[];const l=R[m].a+R[m].b,b=Math.max(0,Math.round(l)-3);return[0,1,2,3,4,5].map(i=>b+i+.5)};
  const barM=(m,t)=>R[m]?bar(t,lin(m).map(n=>['+'+dec(n),R.mas(m,Math.floor(n))])):null;
  const barG=()=>bar('Goles: probabilidad',[['Ambos marcan',R.am],...[0.5,1.5,2.5,3.5,4.5].map(n=>['+'+dec(n),R.mas('g',Math.floor(n))])]);
+ const cola=(l,n)=>{let r=Math.exp(-l),t=r;for(let j=1;j<=n;j++){r*=l/j;t+=r}return Math.max(0,1-t)};
+ const pcc=v=>h('span',{class:'tc '+(v>=.7?'ok':v>=.45?'mid':'bad')},v<.01&&v>0?dec(v*100,1)+'%':pc(v));
+ const tend=(m,t)=>{if(!R[m])return null;const a=R[m].a,b=R[m].b,l=a+b,ini=Math.max(0,Math.floor(Math.min(a,b))-1),L=Array.from({length:10},(_,i)=>ini+i);
+  return h('div',{class:'tend'},h('h3',{},t),tabla(['',p.a,p.b,'Partido'],[[ 'Esperado',h('b',{},dec(a,2)),h('b',{},dec(b,2)),h('b',{},dec(l,2))],...L.map(n=>['Más de '+n+',5',pcc(cola(a,n)),pcc(cola(b,n)),pcc(R.mas(m,n))])]))};
  const T={res:()=>[resumen,h('div',{class:'probt'},h('span',{},p.a+' '+pc(R.p[0])),h('span',{},'Empate '+pc(R.p[1])),h('span',{},p.b+' '+pc(R.p[2]))),h('div',{class:'prob','aria-hidden':'true'},R.p.map(x=>h('span',{style:`width:${x*100}%`}))),med('Goles esperados',R.g.a+R.g.b,R.g.l,x=>dec(x,2)),med('Ambos marcan',R.am,R.lam,pc),med('Más de 2,5 goles',R.mas('g',2),R.lm(2),pc),...['t','o','c','k'].filter(m=>R[m]).map(m=>med(MN[m]+' esperados'.replace('os',m==='k'?'as':'os'),R[m].a+R[m].b,R[m].l))],
- g:()=>[barG(),...eq('g'),med('Ambos marcan',R.am,R.lam,pc),...[1,2,3].map(n=>med(`Más de ${n},5 goles`,R.mas('g',n),R.lm(n),pc)),h('h3',{},'Marcadores más probables'),h('p',{},R.mk.map(([a,z])=>`${a} (${pc(z)})`).join(', '))],
- t:()=>[barM('t','Tiros: probabilidad'),barM('o','Tiros al arco: probabilidad'),...eq('t'),...eq('o')],c:()=>[barM('c','Córners: probabilidad'),...eq('c'),...mas('c',[8.5,9.5,10.5])],k:()=>[barM('k','Tarjetas: probabilidad'),...eq('k'),...mas('k',[3.5,4.5,5.5])]};
+ g:()=>[barG(),tend('g','Tendencia de goles'),...eq('g'),med('Ambos marcan',R.am,R.lam,pc),...[1,2,3].map(n=>med(`Más de ${n},5 goles`,R.mas('g',n),R.lm(n),pc)),h('h3',{},'Marcadores más probables'),h('p',{},R.mk.map(([a,z])=>`${a} (${pc(z)})`).join(', '))],
+ t:()=>[barM('t','Tiros: probabilidad'),tend('t','Tendencia de tiros'),barM('o','Tiros al arco: probabilidad'),tend('o','Tendencia de tiros al arco'),...eq('t'),...eq('o')],c:()=>[barM('c','Córners: probabilidad'),tend('c','Tendencia de córners'),...eq('c'),...mas('c',[8.5,9.5,10.5])],k:()=>[barM('k','Tarjetas: probabilidad'),tend('k','Tendencia de tarjetas'),...eq('k'),...mas('k',[3.5,4.5,5.5])]};
  const rf=[p.pA,p.pE,p.pB].map(num),df=rf.every(x=>x>0)?Math.max(...rf.map((x,i)=>Math.abs(x/100-R.p[i]))):0;
  return h('div',{class:'board'},(T[tab]||T.res)(),rf.every(x=>x>0)&&tab==='res'?h('p',{},`Referencia del mercado: ${p.a} ${dec(rf[0],0)}%, empate ${dec(rf[1],0)}%, ${p.b} ${dec(rf[2],0)}%.`,df>=.12?h('b',{class:'bad'},' Mi cálculo se aleja mucho de ella. Lo más probable es que al cálculo le falte información, no que la cuota esté mal.'):null):null,h('p',{class:'soft'},`Estimación simple con ${R.n} partidos de ${ligas()[k].n}. No considera bajas, descanso ni motivación.`))}
 function chips(f){return h('span',{},f.length?f.map(x=>h('span',{class:'f '+(x=='G'?'ok':x=='P'?'bad':''),title:{G:'Ganó',E:'Empató',P:'Perdió'}[x]},x)):'Sin datos')}
@@ -412,6 +418,14 @@ function confirmar(t,fn){const b=h('button',{type:'button'},t);let ok=0;b.onclic
 const tabla=(hd,rows)=>h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},hd.map(x=>h('th',{},x)))),h('tbody',{},rows.map(r=>h('tr',{},r.map(c=>h('td',{},c)))))));
 const res=x=>[h('span',{class:'f '+(x.x=='G'?'ok':x.x=='P'?'bad':'')},x.x),` ${x.g}-${x.k} ${({L:'local',V:'visita'})[x.l]||x.l}`];
 function proms(p,r){const P=s=>txt(s).split('\n').map(l=>{const i=l.lastIndexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean),A=P(p.stA),B=P(p.stB);if(!A.length&&!B.length)return null;const ks=[...new Set([...A,...B].map(x=>x[0]))],g=(l,k)=>(l.find(x=>x[0]===k)||[,'Sin datos'])[1];return h('section',{class:'board'},h('h3',{},'Promedios por partido'),ks.map(k=>r(k,g(A,k),g(B,k))))}
+function tCalc(p){let pr=null;
+ if(p.juego==='futbol'&&p._k){const R=modelo(p._k,p.a,p.b,(txt(p.fecha)||'9999').slice(0,10));if(R)pr=[[p.a,R.p[0]],['Empate',R.p[1]],[p.b,R.p[2]]]}
+ else if(num(p.pA)>0)pr=[[p.a,num(p.pA)/100],[p.b,num(p.pB)/100]];
+ if(!pr)return null;
+ return h('section',{class:'calc'},h('h3',{},'¿Y la cuota que ves ahora?'),h('p',{class:'soft'},'Escribe la cuota de tu casa de apuestas y te digo al tiro si está buena.'),
+  pr.map(([n,q])=>{const out=h('span',{class:'soft'},'Justa: '+dec(1/q,2));const inp=h('input',{type:'text',inputmode:'decimal',placeholder:'Ej.: 2,10','aria-label':'Cuota para '+n,oninput:e=>{const c=parseFloat(e.target.value.replace(',','.'));if(!(c>1)){out.className='soft';out.textContent='Justa: '+dec(1/q,2);return}const v=q*c-1;
+    out.className=v>.1?'bad':v>.02?'ok':v<-.02?'bad':'';out.textContent=v>.1?`⚠ +${dec(v*100)}%: demasiado bueno, revisa bajas`:v>.02?`👍 Buen precio, +${dec(v*100)}%`:v<-.02?`👎 Mal precio, ${dec(v*100)}%`:'🤷 Precio justo'}});
+   return h('div',{class:'crow'},h('b',{},n),h('span',{class:'soft'},'Modelo '+pc(q)),inp,out)}))}
 function tValor(p){const V=valor(p);if(!V.length)return null;
  const fr=x=>x.v>0.03?['👍','Buen precio','ok','Te pagan más de lo que debería. A la larga, conviene.']:x.v<-0.03?['👎','Mal precio','bad','Te pagan menos de lo que debería. Aunque aciertes seguido, a la larga pierdes.']:['🤷','Precio justo','','No ganas ni pierdes mucho a la larga.'];
  return h('section',{},h('h3',{},'¿Está bueno el precio?'),h('p',{class:'soft'},'No dice quién gana. Dice si la casa te paga bien por apostar a eso.'),
@@ -432,11 +446,11 @@ function tUlt(p){const S=['A','B'].map(k=>{const u=ult(p['ult'+k]);return u.leng
 function vPartido(id){const base=todos()[id],p=base&&enrich(base);if(!p||!J[p.juego])return[h('p',{},modo==='cargando'?'Cargando…':'Este partido ya no existe.'),link('Volver a partidos','#partidos')];
  const{E,C}=analisis(p),r=(t,x,y)=>h('div',{class:'cmp'},h('div',{},x),h('div',{},t),h('div',{},y)),d=v=>txt(v).trim()||'Sin datos';
  const TB=[['res','Resumen'],['g','Goles'],['t','Tiros'],['c','Córners'],['k','Tarjetas'],['an','Análisis']];const cab=[link('Volver a partidos','#partidos','volver'),h('div',{class:'board'},h('div',{class:'vs'},h('h2',{},esc(p.a),p.a),h('span',{class:'soft'},'vs'),h('h2',{},esc(p.b),p.b)),h('p',{class:'soft'},[p.torneo,p.formato,fecha(p.fecha)].filter(Boolean).join(', ')),r('Últimos cinco',chips(fdat(p)('A')),chips(fdat(p)('B'))),r('Puesto',p.posA||'Sin datos',p.posB||'Sin datos'),p.cA?r('Cuotas',p.cA,p.cB):null,p.cE?h('p',{class:'soft'},'Cuota del empate: '+p.cE):null),h('div',{class:'tabs'},TB.map(([k,t])=>h('button',{type:'button',id:'t-'+k,'aria-pressed':String(tab===k),onclick:()=>{tab=k;render()}},t)))];
- if(tab!=='an')return[...cab,vModelo(p),tab==='res'?[tValor(p),tComun(p),tHist(p),tUlt(p)]:null];
+ if(tab!=='an')return[...cab,vModelo(p),tab==='res'?[tCalc(p),tValor(p),tComun(p),tHist(p),tUlt(p)]:null];
  return[cab[0],cab[2],h('div',{class:'board'},h('div',{class:'vs'},h('h2',{},esc(p.a),p.a),h('span',{class:'soft'},'vs'),h('h2',{},esc(p.b),p.b)),h('p',{class:'soft'},[J[p.juego],p.torneo,p.formato,fecha(p.fecha)].filter(Boolean).join(', ')),p.ctx?h('p',{},p.ctx):null,p.divA||p.divB||p.posA||p.posB?r('Categoría y puesto',[p.divA,p.posA].filter(Boolean).join(', ')||'Sin datos',[p.divB,p.posB].filter(Boolean).join(', ')||'Sin datos'):null,
  r('Forma reciente',chips(fdat(p)('A')),chips(fdat(p)('B'))),tBajas(p),r('Jugadores clave',d(p.jugA),d(p.jugB)),r(p.juego==='futbol'?'Datos':'Mapas y estilo',d(p.notaA),d(p.notaB)),r('Cuota',d(p.cA),d(p.cB)),p.cE?h('p',{class:'soft'},'Cuota del empate: '+p.cE):null),
  h('div',{class:'voices'},h('div',{class:'voice'},h('h3',{},'El Estadístico'),h('ul',{},E.map(x=>h('li',{},x)))),h('div',{class:'voice c'},h('h3',{},'El Crítico'),h('ul',{},C.map(x=>h('li',{},x))))),
- proms(p,r),tValor(p),tComun(p),tUlt(p),
+ proms(p,r),tCalc(p),tValor(p),tComun(p),tUlt(p),
  tHist(p),
  h('section',{},h('h3',{},'Revisión antes del partido'),G[p.juego].map(([k,t])=>h('label',{class:'check'},h('input',{type:'checkbox',id:'c-'+k,checked:!!(p.check||{})[k],onchange:async e=>{e.target.disabled=true;await save('partidos',id,{...base,check:{...(p.check||{}),[k]:e.target.checked}});render()}}),t))),
  h('section',{},h('h3',{},'Fuentes'),txt(p.fuentes).split('\n').filter(x=>x.trim()).map(x=>h('p',{},/^https:\/\/\S+$/.test(x.trim())?h('a',{href:x.trim(),target:'_blank',rel:'noopener noreferrer'},x.trim()):x)),p.act?h('p',{class:'soft'},'Datos actualizados: '+fecha(p.act)):null),
@@ -505,10 +519,19 @@ function vDatos(){const out=h('div',{role:'status',id:'carga'}),A=(t,u)=>h('a',{
  const pr=h('div',{});return[h('h2',{},'Datos'),h('p',{},'Se descargan solos dos veces al día desde ',A('Football-Data.co.uk',B),'.'),h('p',{},S.info?'Última actualización: '+fecha(S.info.act)+'.':'Todavía no hay una descarga automática.'),S.info?.avisos?.length?h('p',{class:'bad'},'No se pudo actualizar: '+[...new Set(S.info.avisos)].join(', ')+'. Se conserva lo anterior si existe.'):null,h('p',{class:'soft'},'Tus favoritos y los partidos que edites se guardan solo en este navegador.'),
  h('section',{},h('h3',{},'Ligas cargadas'),Object.entries(ligas()).map(([k,l])=>h('p',{},h('b',{},l.n+': '),`${l.p.length} partidos, hasta el ${l.p[l.p.length-1]?.f||''}.`))),
  h('section',{},h('h3',{},'¿Qué tan bien acierta el cálculo?'),h('p',{},'Repite los últimos 60 partidos usando solo lo que se sabía antes de cada uno.'),h('button',{type:'button',onclick:()=>pr.replaceChildren(...Object.keys(ligas()).map(k=>{const x=prueba(k);return h('p',{},`${ligas()[k].n}: `,x.n?`el resultado más probable salió en ${x.a} de ${x.n} partidos (${pc(x.a/x.n)}).`:'faltan partidos para probarlo.')}))},'Probar el cálculo'),pr)]}
+function vValorT(){const hoy=dia(),o=[];
+ for(const[id,p0]of Object.entries(todos())){if(!p0.fecha||p0.fecha.slice(0,10)<hoy)continue;const p=enrich(p0);let pr=null;
+  if(p.juego==='futbol'&&p._k){const R=modelo(p._k,p.a,p.b,p.fecha.slice(0,10));if(R)pr=[[p.a,R.p[0],p.cA],['Empate',R.p[1],p.cE],[p.b,R.p[2],p.cB]]}
+  else if(num(p.pA)>0)pr=[[p.a,num(p.pA)/100,p.cA],[p.b,num(p.pB)/100,p.cB]];
+  if(!pr)continue;for(const[n,q,c]of pr){const cc=num(c);if(cc>1)o.push({id,p,n,q,c:cc,e:q*cc-1})}}
+ const L=o.filter(x=>x.e>0).sort((x,y)=>y.e-x.e).slice(0,40);
+ return[h('h2',{},'Buen precio'),h('p',{},'Las apuestas donde la cuota paga más de lo que el modelo cree justo. Ordenadas de mayor a menor ventaja.'),
+  h('p',{class:'soft'},'Entre 2 y 5% ya es harto. Sobre 10%, desconfía: casi siempre al modelo le falta algo, como bajas o rotaciones.'),
+  L.length?tabla(['Partido','Apuesta','Cuota','Modelo','Ventaja'],L.map(x=>[h('a',{href:'#partido-'+x.id},`${x.p.a} vs ${x.p.b}`),x.n,dec(x.c,2),pc(x.q),h('span',{class:x.e>.1?'bad':x.e>=.02?'ok':''},(x.e>.1?'⚠ ':'')+'+'+dec(x.e*100)+'%')])):h('p',{class:'board'},'Ahora no hay apuestas con buen precio. Es lo normal: las casas rara vez se equivocan.')]}
 function render(){nE=0;const x=location.hash.slice(1)||'partidos',m=x.match(/^(partido|editar)-([\w-]+)$/),f=document.activeElement?.id;
- const det=m&&m[1]==='partido';const v=det||x==='partidos'?[h('div',{class:'split'+(det?' det':'')},vLista(det?m[2]:null),h('div',{},det?vPartido(m[2]).flat(4).filter(Boolean):h('p',{class:'board'},'Elige un partido para ver su análisis.')))]:m?vForm(m[2]):x==='nuevo'?vForm():x==='guia'?vGuia():x==='pronosticos'?vPron():x==='destacados'?vTop():x==='equipos'?vEquipos():x==='datos'?vDatos():[h('p',{},'Esta sección no existe.')];
- app.replaceChildren(...v.flat(3).filter(Boolean));const cur=['registro','guia','equipos','datos','pronosticos','destacados'].includes(x)?x:'partidos';
- $('#nav').replaceChildren(...[['partidos','Partidos'],['pronosticos','Pronósticos'],['destacados','Destacados'],['equipos','Ligas'],['datos','Datos'],['guia','Guía']].map(([k,t])=>h('a',{href:'#'+k,'aria-current':k===cur?'page':null},t)));if(f)document.getElementById(f)?.focus()}
+ const det=m&&m[1]==='partido';const v=det||x==='partidos'?[h('div',{class:'split'+(det?' det':'')},vLista(det?m[2]:null),h('div',{},det?vPartido(m[2]).flat(4).filter(Boolean):h('p',{class:'board'},'Elige un partido para ver su análisis.')))]:m?vForm(m[2]):x==='nuevo'?vForm():x==='guia'?vGuia():x==='pronosticos'?vPron():x==='destacados'?vTop():x==='valor'?vValorT():x==='equipos'?vEquipos():x==='datos'?vDatos():[h('p',{},'Esta sección no existe.')];
+ app.replaceChildren(...v.flat(3).filter(Boolean));const cur=['registro','guia','equipos','datos','pronosticos','destacados','valor'].includes(x)?x:'partidos';
+ $('#nav').replaceChildren(...[['partidos','Partidos'],['pronosticos','Pronósticos'],['destacados','Destacados'],['valor','Buen precio'],['equipos','Ligas'],['datos','Datos'],['guia','Guía']].map(([k,t])=>h('a',{href:'#'+k,'aria-current':k===cur?'page':null},t)));if(f)document.getElementById(f)?.focus()}
 function llega(){const x=location.hash.slice(1);if(x==='registro')upd();else if(x==='nuevo'||x==='guia'||x==='datos')return;else if(x.startsWith('editar-')){if(!app.querySelector('form'))render()}else render()}
 addEventListener('hashchange',()=>{render();if(innerWidth<900||!location.hash.startsWith('#partido-'))scrollTo(0,0)});render();
 (async()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'{}');S.partidos=v.partidos||{};S.config=v.config||{}}catch(e){}
