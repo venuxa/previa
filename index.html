@@ -84,6 +84,13 @@ th button{border:0;padding:0;min-height:0;color:inherit}th[aria-sort] button{tex
 .bi{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:.35rem;border:1px solid currentColor;font-size:.8rem;flex:none}
 .resu{background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;padding:.8rem 1rem;margin-bottom:1rem}.resu p{color:var(--soft);line-height:1.5}
 .riv,section,.board{border-radius:.8rem}table{border-collapse:collapse}th{color:var(--soft);font-weight:600}td,th{border-bottom:1px solid var(--line)}
+.vrow{display:flex;gap:.7rem;align-items:flex-start;padding:.6rem 0;border-top:1px solid var(--line)}.vic{font-size:1.4rem}.vrow .ok{color:var(--ok)}.vrow .bad{color:var(--bad)}
+.bars{background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin-bottom:1rem}
+.bwrap{display:flex;gap:.5rem;align-items:flex-end;justify-content:space-between}
+.bcol2{flex:1;display:flex;flex-direction:column;align-items:center;gap:.25rem;min-width:0}
+.btr{width:100%;max-width:2.6rem;height:9rem;background:var(--bg);border-radius:.4rem;display:flex;align-items:flex-end;overflow:hidden}
+.bfill{width:100%;border-radius:.4rem .4rem 0 0}.bfill.ok{background:var(--ok)}.bfill.mid{background:#f5b301}.bfill.bad{background:var(--bad)}
+.bp{font-size:.8rem;font-weight:700}.bl{font-size:.72rem;color:var(--soft);text-align:center}
 </style>
 </head>
 <body><div class="wrap">
@@ -364,6 +371,7 @@ function tablaL(k,f='9999'){const T={};for(const p of ligas()[k].p){if(p.f>=f)co
  return Object.values(T).sort((x,y)=>y.pts-x.pts||y.dg-x.dg||(y.s.g||0)-(x.s.g||0)).map((r,i)=>({...r,pos:i+1}))}
 const prom=(r,m,z)=>r.c[m]?r[z?'z':'s'][m]/r.c[m]:null;
 function enrich(p){if(p.juego==='lol'||p.juego==='valorant')return S[p.juego]?lolEnrich(p):p;if(p.juego!=='futbol')return p;const k=buscaLiga(p.a,p.b);if(!k)return p;const f=(txt(p.fecha)||'9999').slice(0,10),L=ligas()[k],T=tablaL(k,f),o={...p,_k:k};
+ if(!txt(o.h2h)){const x=can(p.a),y=can(p.b),H=[];for(const l of Object.values(ligas()))for(const z of l.p)if(z.f<f&&((can(z.h)===x&&can(z.a)===y)||(can(z.h)===y&&can(z.a)===x)))H.push(`${z.f} ${can(z.h)===x?z.H.g+'-'+z.A.g:z.A.g+'-'+z.H.g}`);o.h2h=[...new Set(H)].sort().reverse().join('\n')}
  for(const[t,s]of[[p.a,'A'],[p.b,'B']]){const r=T.find(x=>can(x.t)===can(t));if(!r)continue;const sea=L.p.filter(x=>x.f<f&&(can(x.h)===can(t)||can(x.a)===can(t))).reverse().map(x=>{const h=can(x.h)===can(t),v=h?x.a:x.h;return`${x.f} | ${v} | ${h?'L':'V'} | ${h?x.H.g+'-'+x.A.g:x.A.g+'-'+x.H.g} | ${T.find(z=>z.t===v)?.pos||''}`});o['sea'+s]=sea.join('\n');if(!txt(o['ult'+s]))o['ult'+s]=sea.slice(0,10).join('\n');
   o['pos'+s]=o['pos'+s]||r.pos+'°';o['div'+s]=o['div'+s]||L.n;if(!txt(o['st'+s]))o['st'+s]=M.filter(m=>r.c[m]).flatMap(m=>[`${MN[m]} a favor: ${dec(prom(r,m))}`,`${MN[m]} en contra: ${dec(prom(r,m,1))}`]).join('\n')}
  return o}
@@ -390,9 +398,13 @@ function vModelo(p){const k=p._k;if(p.juego!=='futbol')return h('p',{class:'boar
  const arbi=()=>{if(!p.arb)return null;const q=ligas()[k].p.filter(x=>x.r===p.arb&&x.H.k!=null&&x.A.k!=null);return q.length?{n:q.length,t:q.reduce((t,x)=>t+x.H.k+x.A.k,0)/q.length}:null},AR=arbi();
  const fav=R.p[0]>=R.p[2]?[p.a,R.p[0]]:[p.b,R.p[2]],tot=m=>R[m]?dec(R[m].a+R[m].b,2):null;
  const resumen=h('div',{class:'resu'},h('h3',{},'Análisis del partido'),h('p',{},`${fav[0]} tiene más opciones de ganar según el modelo (${pc(fav[1])}); el empate está en ${pc(R.p[1])}. Se esperan ${dec(R.g.a+R.g.b,2)} goles: ${p.a} ${dec(R.g.a,2)} y ${p.b} ${dec(R.g.b,2)}. Más de 2,5 goles: ${pc(R.mas('g',2))}; ambos marcan: ${pc(R.am)}.`+[['k','tarjetas'],['c','córners'],['t','tiros'],['o','tiros al arco']].filter(([m])=>R[m]).map(([m,n])=>` ${n[0].toUpperCase()+n.slice(1)} esperados: ${tot(m)}.`).join('')+(p.arb?(AR?` Árbitro: ${p.arb}, con ${dec(AR.t)} tarjetas por partido en ${AR.n} partidos de esta liga${R.k?(AR.t>R.k.l+.5?'. Saca más que el promedio, eso puede subir las tarjetas.':AR.t<R.k.l-.5?'. Saca menos que el promedio.':'. Está cerca del promedio.'):'.'}`:` Árbitro: ${p.arb}, sin partidos suyos en esta liga todavía.`):'')));
+ const bar=(t,L)=>h('div',{class:'bars'},h('h3',{},t),h('div',{class:'bwrap'},L.map(([n,v])=>{const c=v>=.7?'ok':v>=.45?'mid':'bad';return h('div',{class:'bcol2'},h('span',{class:'bp'},pc(v)),h('div',{class:'btr'},h('div',{class:'bfill '+c,style:`height:${Math.round(v*100)}%`})),h('span',{class:'bl'},n))})));
+ const lin=m=>{if(!R[m])return[];const l=R[m].a+R[m].b,b=Math.max(0,Math.round(l)-3);return[0,1,2,3,4,5].map(i=>b+i+.5)};
+ const barM=(m,t)=>R[m]?bar(t,lin(m).map(n=>['+'+dec(n),R.mas(m,Math.floor(n))])):null;
+ const barG=()=>bar('Goles: probabilidad',[['Ambos marcan',R.am],...[0.5,1.5,2.5,3.5,4.5].map(n=>['+'+dec(n),R.mas('g',Math.floor(n))])]);
  const T={res:()=>[resumen,h('div',{class:'probt'},h('span',{},p.a+' '+pc(R.p[0])),h('span',{},'Empate '+pc(R.p[1])),h('span',{},p.b+' '+pc(R.p[2]))),h('div',{class:'prob','aria-hidden':'true'},R.p.map(x=>h('span',{style:`width:${x*100}%`}))),med('Goles esperados',R.g.a+R.g.b,R.g.l,x=>dec(x,2)),med('Ambos marcan',R.am,R.lam,pc),med('Más de 2,5 goles',R.mas('g',2),R.lm(2),pc),...['t','o','c','k'].filter(m=>R[m]).map(m=>med(MN[m]+' esperados'.replace('os',m==='k'?'as':'os'),R[m].a+R[m].b,R[m].l))],
- g:()=>[...eq('g'),med('Ambos marcan',R.am,R.lam,pc),...[1,2,3].map(n=>med(`Más de ${n},5 goles`,R.mas('g',n),R.lm(n),pc)),h('h3',{},'Marcadores más probables'),h('p',{},R.mk.map(([a,z])=>`${a} (${pc(z)})`).join(', '))],
- t:()=>[...eq('t'),...eq('o')],c:()=>[...eq('c'),...mas('c',[8.5,9.5,10.5])],k:()=>[...eq('k'),...mas('k',[3.5,4.5,5.5])]};
+ g:()=>[barG(),...eq('g'),med('Ambos marcan',R.am,R.lam,pc),...[1,2,3].map(n=>med(`Más de ${n},5 goles`,R.mas('g',n),R.lm(n),pc)),h('h3',{},'Marcadores más probables'),h('p',{},R.mk.map(([a,z])=>`${a} (${pc(z)})`).join(', '))],
+ t:()=>[barM('t','Tiros: probabilidad'),barM('o','Tiros al arco: probabilidad'),...eq('t'),...eq('o')],c:()=>[barM('c','Córners: probabilidad'),...eq('c'),...mas('c',[8.5,9.5,10.5])],k:()=>[barM('k','Tarjetas: probabilidad'),...eq('k'),...mas('k',[3.5,4.5,5.5])]};
  const rf=[p.pA,p.pE,p.pB].map(num),df=rf.every(x=>x>0)?Math.max(...rf.map((x,i)=>Math.abs(x/100-R.p[i]))):0;
  return h('div',{class:'board'},(T[tab]||T.res)(),rf.every(x=>x>0)&&tab==='res'?h('p',{},`Referencia del mercado: ${p.a} ${dec(rf[0],0)}%, empate ${dec(rf[1],0)}%, ${p.b} ${dec(rf[2],0)}%.`,df>=.12?h('b',{class:'bad'},' Mi cálculo se aleja mucho de ella. Lo más probable es que al cálculo le falte información, no que la cuota esté mal.'):null):null,h('p',{class:'soft'},`Estimación simple con ${R.n} partidos de ${ligas()[k].n}. No considera bajas, descanso ni motivación.`))}
 function chips(f){return h('span',{},f.length?f.map(x=>h('span',{class:'f '+(x=='G'?'ok':x=='P'?'bad':''),title:{G:'Ganó',E:'Empató',P:'Perdió'}[x]},x)):'Sin datos')}
@@ -400,7 +412,11 @@ function confirmar(t,fn){const b=h('button',{type:'button'},t);let ok=0;b.onclic
 const tabla=(hd,rows)=>h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr',{},hd.map(x=>h('th',{},x)))),h('tbody',{},rows.map(r=>h('tr',{},r.map(c=>h('td',{},c)))))));
 const res=x=>[h('span',{class:'f '+(x.x=='G'?'ok':x.x=='P'?'bad':'')},x.x),` ${x.g}-${x.k} ${({L:'local',V:'visita'})[x.l]||x.l}`];
 function proms(p,r){const P=s=>txt(s).split('\n').map(l=>{const i=l.lastIndexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean),A=P(p.stA),B=P(p.stB);if(!A.length&&!B.length)return null;const ks=[...new Set([...A,...B].map(x=>x[0]))],g=(l,k)=>(l.find(x=>x[0]===k)||[,'Sin datos'])[1];return h('section',{class:'board'},h('h3',{},'Promedios por partido'),ks.map(k=>r(k,g(A,k),g(B,k))))}
-function tValor(p){const V=valor(p);if(!V.length)return null;return h('section',{},h('h3',{},'¿La cuota paga lo suficiente?'),h('p',{},'Compara la probabilidad de referencia con la que exige la cuota. Si la referencia es mayor, podría haber valor.'),tabla(['Resultado','Cuota','Referencia','La cuota exige','Por cada $1.000'],V.map(x=>[x.n,dec(x.c,2),dec(x.pr*100)+'%',dec(100/x.c)+'%',h('span',{class:x.v>0?'ok':'bad'},(x.v>0?'+':'')+clp(x.v*1000))])),p.pf?h('p',{class:'soft'},'Origen: '+p.pf):null)}
+function tValor(p){const V=valor(p);if(!V.length)return null;
+ const fr=x=>x.v>0.03?['👍','Buen precio','ok','Te pagan más de lo que debería. A la larga, conviene.']:x.v<-0.03?['👎','Mal precio','bad','Te pagan menos de lo que debería. Aunque aciertes seguido, a la larga pierdes.']:['🤷','Precio justo','','No ganas ni pierdes mucho a la larga.'];
+ return h('section',{},h('h3',{},'¿Está bueno el precio?'),h('p',{class:'soft'},'No dice quién gana. Dice si la casa te paga bien por apostar a eso.'),
+  V.map(x=>{const f=fr(x);return h('div',{class:'vrow'},h('span',{class:'vic'},f[0]),h('div',{},h('b',{},`${x.n} · cuota ${dec(x.c,2)}`),h('div',{class:f[2]},f[1]),h('div',{class:'soft'},f[3]+` Si apuestas 1.000 pesos muchas veces, ${x.v>=0?'ganarías':'perderías'} unos ${clp(Math.abs(x.v*1000)).replace('$','')} pesos por apuesta en promedio.`)))}),
+  p.pf?h('p',{class:'soft'},'Según: '+p.pf):null)}
 const nBaj=v=>{const t=txt(v).trim();if(!t||/^(ninguna|sin bajas)/i.test(t))return 0;return t.split(/[\n,;]/).map(x=>x.trim().toLowerCase()).filter(x=>x&&!/duda|doubt|\?/.test(x)).length};
 function tBajas(p){const parse=v=>{const t=txt(v).trim();if(!t||/^(ninguna|sin bajas)/i.test(t))return t?[]:null;return t.split(/[\n,;]/).map(x=>x.trim()).filter(Boolean).map(x=>{const l=x.toLowerCase();const k=/suspend|sancion|roja|amarilla/.test(l)?['🟥','Suspendido','bad']:/duda|doubt|en duda|\?/.test(l)?['?','Duda','mid']:['✚','Lesionado','bad'];const n=x.replace(/\(.*?\)|[-–:].*$/,'').replace(/\b(suspendido|lesionado|duda|en duda)\b/gi,'').trim()||x;return{n,k}})};
  const col=(k)=>{const l=parse(p['bajas'+k]),t=p[k.toLowerCase()];return h('div',{class:'bcol'},h('div',{class:'eq'},esc(t),h('b',{},t)),l===null?h('p',{class:'soft'},'Sin revisar'):!l.length?h('p',{class:'soft'},'Sin bajas'):l.map(x=>h('div',{class:'bj'},h('span',{class:'bi '+x.k[2]},x.k[0]),h('div',{},h('b',{},x.n),h('div',{class:x.k[2]},x.k[1])))))};
