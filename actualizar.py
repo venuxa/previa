@@ -35,6 +35,8 @@ def bajar(url):
                 return b.decode("latin-1")
         except Exception as e:
             error = e
+            if getattr(e, "code", 500) in (400, 401, 403, 404):
+                break
             time.sleep(3 * (intento + 1))
     raise RuntimeError(f"{url}: {error}")
 
@@ -247,13 +249,15 @@ def espn(ahora):
         eventos, malos = {}, []
 
         def pedir(ini, fin):
+            if len(malos) >= 3:
+                return
             try:
                 d = json.loads(bajar(ESPN.format(cod, f"{ini:%Y%m%d}", f"{fin:%Y%m%d}")))
                 for ev in d.get("events", []):
                     eventos[ev.get("id") or len(eventos)] = ev
                 time.sleep(0.3)
             except Exception as e:
-                if (fin - ini).days < 1:
+                if (fin - ini).days < 7:
                     malos.append(str(e))
                     return
                 mitad = ini + (fin - ini) / 2
