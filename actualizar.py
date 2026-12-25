@@ -90,7 +90,7 @@ def jugados(rs):
             continue
         o.append(";".join([f"{f:%Y-%m-%d}", limpia(h), limpia(a), str(int(float(g))), str(int(float(k)))]
                           + [x.get(c, "") for c in ("HS", "AS", "HST", "AST", "HC", "AC")]
-                          + [suma(x, "HY", "HR"), suma(x, "AY", "AR")]))
+                          + [suma(x, "HY", "HR"), suma(x, "AY", "AR"), limpia(x.get("Referee", ""))]))
     return o
 
 
@@ -115,9 +115,168 @@ def proximos(rs, ahora):
             c = f.replace(hour=12, tzinfo=CHILE)
         if c < ahora - timedelta(days=1):
             continue
-        q = [x.get("Max" + s) or x.get("B365" + s) or "" for s in "HDA"] + [x.get("Avg" + s, "") for s in "HDA"]
+        q = [x.get("Max" + s) or x.get("B365" + s) or "" for s in "HDA"] + [x.get("Avg" + s, "") for s in "HDA"] + [x.get("Referee", "")]
         o.append(";".join(map(limpia, [n, f"{c:%Y-%m-%dT%H:%M}", h, a] + q)))
     return o
+
+
+LOL_API = "https://lol.fandom.com/api.php"
+
+
+def lol(ahora):
+    """Partidos de LoL de Leaguepedia: resultados de 5 meses y calendario de 3 semanas."""
+    from urllib.parse import urlencode
+    desde, hasta = ahora - timedelta(days=150), ahora + timedelta(days=21)
+    o, offset = [], 0
+    while offset < 5000:
+        url = LOL_API + "?" + urlencode({
+            "action": "cargoquery", "format": "json", "limit": 500, "offset": offset,
+            "tables": "MatchSchedule", "order_by": "DateTime_UTC",
+            "fields": "Team1,Team2,Team1Score,Team2Score,DateTime_UTC,BestOf,OverviewPage",
+            "where": f"DateTime_UTC > '{desde:%Y-%m-%d}' AND DateTime_UTC < '{hasta:%Y-%m-%d}'"})
+        d = json.loads(bajar(url))
+        if "error" in d:
+            raise RuntimeError(d["error"].get("info", "error de Leaguepedia"))
+        rs = [x.get("title", {}) for x in d.get("cargoquery", [])]
+        for x in rs:
+            t1, t2, f = x.get("Team1") or "", x.get("Team2") or "", x.get("DateTime UTC") or x.get("DateTime_UTC") or ""
+            if not (t1 and t2 and f) or "TBD" in (t1, t2):
+                continue
+            torneo = re.sub(r"\s+", " ", (x.get("OverviewPage") or "").replace("/", " ").replace("_", " ")).strip()
+            o.append(";".join(map(limpia, [f[:16], torneo, t1, t2, x.get("Team1Score") or "", x.get("Team2Score") or "", x.get("BestOf") or ""])))
+        if len(rs) < 500:
+            break
+        offset += 500
+        time.sleep(4)
+    return o
+
+
+ODDS_API = "https://api.oddspapi.io/v4/"
+
+
+def odds_get(ruta, **params):
+    import os
+    from urllib.parse import urlencode
+    clave = os.environ.get("ODDSPAPI_KEY", "")
+    if not clave:
+        raise RuntimeError("falta el secreto ODDSPAPI_KEY")
+    url = ODDS_API + ruta + "?" + urlencode(dict(params, apiKey=clave))
+    try:
+        return json.loads(bajar(url))
+    except RuntimeError as e:
+        raise RuntimeError(str(e).replace(clave, "***"))
+
+
+def es_valorant(x):
+    t = " ".join(str(x.get(k) or "") for k in ("categoryName", "category", "tournamentName", "sportName", "slug"))
+    return "valorant" in t.lower() or "vct" in t.lower()
+
+
+def marcador(x):
+    for a, b in (("participant1Score", "participant2Score"), ("homeScore", "awayScore")):
+        if x.get(a) is not None and x.get(b) is not None:
+            return str(x[a]), str(x[b])
+    s = x.get("scores") or {}
+    if isinstance(s, dict):
+        r = s.get("result") or s.get("final") or {}
+        if isinstance(r, dict) and r.get("participant1") is not None:
+            return str(r["participant1"]), str(r.get("participant2", ""))
+    return "", ""
+
+
+def cuotas(x):
+    """Cuota de ganador de Pinnacle, si viene."""
+    libros = x.get("bookmakerOdds") or {}
+    libro = libros.get("pinnacle") or next(iter(libros.values()), None) or {}
+    mercados = libro.get("markets") or {}
+    for mid in ["181", "187975"] + list(mercados):
+        m = mercados.get(mid)
+        if not m:
+            continue
+        p = [o.get("players", {}).get("0", {}).get("price") for o in (m.get("outcomes") or {}).values()]
+        p = [v for v in p if v]
+        if len(p) == 2:
+            return str(p[0]), str(p[1])
+    return "", ""
+
+
+def valorant(ahora, viejo):
+    hoy = ahora.date()
+    fx = odds_get("fixtures", sportId=18, **{"from": f"{hoy - timedelta(days=4)}", "to": f"{hoy + timedelta(days=5)}"}) or []
+    fx = [x for x in fx if es_valorant(x)]
+    filas = {}
+    for l in viejo.split("\n"):
+        c = l.split(";")
+        if len(c) >= 8:
+            filas[c[8] if len(c) > 8 else c[0] + c[2] + c[3]] = l
+    tids = sorted({str(x.get("tournamentId")) for x in fx if x.get("tournamentId") and x.get("startTime", "") > ahora.strftime("%Y-%m-%dT%H:%M")})
+    odds = {}
+    if tids:
+        time.sleep(2)
+        r = odds_get("odds-by-tournaments", bookmaker="pinnacle", tournamentIds=",".join(tids[:10])) or []
+        for x in (r if isinstance(r, list) else r.get("data", [])):
+            odds[str(x.get("fixtureId"))] = cuotas(x)
+    for x in fx:
+        fid = str(x.get("fixtureId"))
+        a, b = marcador(x)
+        ca, cb = odds.get(fid, ("", ""))
+        if not ca and fid in filas:
+            v = filas[fid].split(";")
+            ca, cb = v[6], v[7]
+        f = (x.get("startTime") or "")[:16].replace("T", " ")
+        filas[fid] = ";".join(map(limpia, [f, x.get("tournamentName") or "Valorant", x.get("participant1Name") or "", x.get("participant2Name") or "", a, b, ca, cb, fid]))
+    corte = f"{hoy - timedelta(days=200)}"
+    return sorted(l for l in filas.values() if l[:10] >= corte)
+
+
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?limit=1000&dates={}-{}"
+ESPN_LIGAS = {"chi.1": "Chile, Primera División", "chi.2": "Chile, Primera B",
+              "conmebol.libertadores": "Copa Libertadores", "conmebol.sudamericana": "Copa Sudamericana"}
+
+
+def espn(ahora):
+    """Resultados de unos 13 meses y partidos de las próximas 3 semanas desde ESPN."""
+    jug, prox = {}, []
+    desde, hasta = ahora - timedelta(days=400), ahora + timedelta(days=21)
+    for cod, nombre in ESPN_LIGAS.items():
+        d = json.loads(bajar(ESPN.format(cod, f"{desde:%Y%m%d}", f"{hasta:%Y%m%d}")))
+        filas = []
+        for ev in d.get("events", []):
+            c = (ev.get("competitions") or [{}])[0]
+            eq = {x.get("homeAway"): x for x in c.get("competitors", [])}
+            if "home" not in eq or "away" not in eq:
+                continue
+            h, a = eq["home"], eq["away"]
+            nh, na = h.get("team", {}).get("displayName", ""), a.get("team", {}).get("displayName", "")
+            try:
+                f = datetime.fromisoformat(ev["date"].replace("Z", "+00:00")).astimezone(CHILE)
+            except Exception:
+                continue
+            if (ev.get("status") or {}).get("type", {}).get("completed"):
+                def st(x, *n):
+                    for s in x.get("statistics", []) or []:
+                        if s.get("name") in n:
+                            try:
+                                return str(int(float(s.get("displayValue"))))
+                            except (TypeError, ValueError):
+                                return ""
+                    return ""
+                def tarj(x):
+                    y, r = st(x, "yellowCards"), st(x, "redCards")
+                    return "" if y == "" else str(int(y) + int(r or 0))
+                try:
+                    g, k = str(int(float(h.get("score")))), str(int(float(a.get("score"))))
+                except (TypeError, ValueError):
+                    continue
+                filas.append(";".join(map(limpia, [f"{f:%Y-%m-%d}", nh, na, g, k,
+                    st(h, "totalShots"), st(a, "totalShots"), st(h, "shotsOnTarget"), st(a, "shotsOnTarget"),
+                    st(h, "wonCorners"), st(a, "wonCorners"), tarj(h), tarj(a), ""])))
+            elif f >= ahora - timedelta(hours=3):
+                prox.append(";".join(map(limpia, [nombre, f"{f:%Y-%m-%dT%H:%M}", nh, na, "", "", "", "", "", "", ""])))
+        if filas:
+            jug["espn-" + cod.replace(".", "-")] = (nombre, sorted(filas))
+        time.sleep(1)
+    return jug, prox
 
 
 def main():
@@ -159,6 +318,16 @@ def main():
         except Exception as e:
             avisos.append(f"{n}: {e}")
 
+    try:
+        ej, ep = espn(ahora)
+        for k, (n, f) in ej.items():
+            ligas[k] = {"nombre": n, "filas": "\n".join(f), "act": act}
+        if ej:
+            bien += 1
+    except Exception as e:
+        ep = []
+        avisos.append(f"ESPN: {e}")
+
     fx, ok_fx = [], False
     for url, pagina, final in ((BASE + "fixtures.csv", "matches.php", "fixtures.csv"),
                                (BASE + "new_league_fixtures.csv", "matches_new_leagues.php", "fixtures.csv")):
@@ -169,13 +338,31 @@ def main():
             avisos.append(f"Próximos partidos: {e}")
     if not ok_fx:
         fx = viejo.get("fixtures", {}).get("filas", "").split("\n")
+    fx += ep
+
+    lol_filas = viejo.get("lol", {}).get("filas", "")
+    try:
+        nuevo = lol(ahora)
+        if nuevo:
+            lol_filas = "\n".join(nuevo)
+    except Exception as e:
+        avisos.append(f"LoL: {e}")
+
+    val_filas = viejo.get("val", {}).get("filas", "")
+    if ahora.hour < 12 or not val_filas:
+        try:
+            val_filas = "\n".join(valorant(ahora, val_filas))
+        except Exception as e:
+            avisos.append(f"Valorant: {e}")
 
     for a in avisos:
         print("AVISO", a)
     if not bien:
         sys.exit("No se pudo descargar ninguna liga. Se conservan los datos anteriores.")
     SALIDA.write_text(json.dumps({"act": act, "ligas": ligas, "avisos": [a.split(":")[0] for a in avisos],
-                                  "fixtures": {"filas": "\n".join(filter(None, fx)), "act": act}}, ensure_ascii=False), "utf-8")
+                                  "fixtures": {"filas": "\n".join(filter(None, fx)), "act": act},
+                                  "lol": {"filas": lol_filas, "act": act},
+                                  "val": {"filas": val_filas, "act": act}}, ensure_ascii=False), "utf-8")
     print(f"Listo: {bien} descargas de ligas y {len(fx)} próximos partidos.")
 
 

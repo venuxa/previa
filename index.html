@@ -7,10 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Semi+Condensed:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light;--bg:#e8edf2;--sheet:#fbfcfd;--ink:#16233f;--soft:#55617a;--line:#c3ccd8;--est:#0b6573;--estbg:#d8ebee;--cri:#8b2a5b;--cribg:#f4dfe9;--ok:#1d6b42;--bad:#a8322c;
+:root{color-scheme:dark;--bg:#0d1117;--sheet:#161b22;--ink:#f0f3f6;--soft:#9aa4b2;--line:#2b323c;--est:#58a6ff;--estbg:#12243a;--cri:#f5b84a;--cribg:#2e2413;--ok:#2ecc71;--bad:#ff6b6b;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#141d30;--sheet:#1d2940;--ink:#e9eef6;--soft:#a5b1c7;--line:#3a4963;--est:#7fd0db;--estbg:#1b3f4b;--cri:#f0a3c6;--cribg:#472b42;--ok:#83d3a6;--bad:#f59c95}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#141d30;--sheet:#1d2940;--ink:#e9eef6;--soft:#a5b1c7;--line:#3a4963;--est:#7fd0db;--estbg:#1b3f4b;--cri:#f0a3c6;--cribg:#472b42;--ok:#83d3a6;--bad:#f59c95}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d1117;--sheet:#161b22;--ink:#f0f3f6;--soft:#9aa4b2;--line:#2b323c;--est:#58a6ff;--estbg:#12243a;--cri:#f5b84a;--cribg:#2e2413;--ok:#2ecc71;--bad:#ff6b6b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1117;--sheet:#161b22;--ink:#f0f3f6;--soft:#9aa4b2;--line:#2b323c;--est:#58a6ff;--estbg:#12243a;--cri:#f5b84a;--cribg:#2e2413;--ok:#2ecc71;--bad:#ff6b6b}
 *,*:before,*:after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 "Atkinson Hyperlegible",Verdana,sans-serif}
@@ -71,6 +71,19 @@ progress{width:100%;height:14px;accent-color:var(--est)}
 .pista{grid-column:1/-1;position:relative;height:8px;background:var(--line);margin:.35rem 0}.pista i{position:absolute;inset:0 auto 0 0;background:var(--est)}.pista u{position:absolute;top:-4px;height:16px;width:3px;background:var(--ink)}
 th button{border:0;padding:0;min-height:0;color:inherit}th[aria-sort] button{text-decoration:underline}
 @media(max-width:480px){.cmp{grid-template-columns:1fr 4.6rem 1fr}.f{width:1.3rem;font-size:.85rem}}
+.tit{position:relative;display:inline-block;font-size:.8rem;padding:.1rem .45rem;border-radius:1rem;border:1px solid var(--line);cursor:pointer;white-space:nowrap;color:var(--soft)}
+.tit.ok{color:var(--ok,#2a9d5c);border-color:currentColor}.tit.mid{color:#f5b301;border-color:currentColor}.tit.bad{color:var(--bad);border-color:currentColor}
+.tit .tip{display:none;position:absolute;z-index:5;left:0;top:1.6rem;width:14rem;white-space:normal;background:var(--sheet);color:var(--ink);border:1px solid var(--line);padding:.5rem;border-radius:.4rem;font-size:.8rem}
+.tit:hover .tip,.tit:focus .tip,.tit.abre .tip{display:block}
+.cel>div{margin:.15rem 0;white-space:nowrap}.ley{font-size:.8rem}
+.pests{display:flex;gap:.4rem;margin:.4rem 0}.pes{padding:.35rem .8rem;border-radius:1rem;border:1px solid var(--line);background:none;color:var(--soft);cursor:pointer}.pes.on{background:var(--ink);color:var(--sheet)}
+.bajas{border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin:.8rem 0;grid-column:1/-1}
+.bh{display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem}.bh .cnt{margin-left:auto;border:1px solid var(--line);border-radius:1rem;padding:0 .5rem;font-size:.8rem}
+.bcol{border:1px solid var(--line);border-radius:.6rem;padding:.6rem}.bcol .eq{justify-content:flex-start;margin-bottom:.4rem}
+.bj{display:flex;gap:.6rem;align-items:center;padding:.45rem 0;border-top:1px solid var(--line)}.bj .mid,.bi.mid{color:#f5b301}.bj .bad{color:var(--bad)}
+.bi{display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:.35rem;border:1px solid currentColor;font-size:.8rem;flex:none}
+.resu{background:var(--sheet);border:1px solid var(--line);border-radius:.8rem;padding:.8rem 1rem;margin-bottom:1rem}.resu p{color:var(--soft);line-height:1.5}
+.riv,section,.board{border-radius:.8rem}table{border-collapse:collapse}th{color:var(--soft);font-weight:600}td,th{border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body><div class="wrap">
@@ -273,6 +286,7 @@ function analisis(p){const E=[],C=[],fa=fdat(p)('A'),fb=fdat(p)('B'),H=h2h(p.h2h
  if(H.length){const x=H.filter(r=>r.a>r.b).length,y=H.filter(r=>r.b>r.a).length;E.push(`Entre ellos: ${x} para ${a}, ${y} para ${b}${H.length-x-y?` y ${emp(H.length-x-y)}`:''}.`)}
  for(const[n,k]of[[a,'A'],[b,'B']]){const u=ult(p['ult'+k]);if(p.juego!=='futbol'||!u.length)continue;E.push(`${n}: ${dec(u.reduce((t,x)=>t+x.g,0)/u.length)} goles a favor y ${dec(u.reduce((t,x)=>t+x.k,0)/u.length)} en contra por partido, en los últimos ${u.length}.`);
   const po=u.filter(x=>x.pos),al=po.filter(x=>x.pos<=10),ba=po.filter(x=>x.pos>10);if(al.length&&ba.length)E.push(`${n} sacó ${dec(pts(al)/al.length)} puntos por partido ante rivales de la mitad alta y ${dec(pts(ba)/ba.length)} ante la mitad baja.`)}
+ if(p._elo){const[x,y,na,nb]=p._elo;E.push(`Elo: ${a} ${x} y ${b} ${y}, con ${na} y ${nb} series jugadas en estos meses.`);if(na<5||nb<5)C.push('Uno de los dos tiene muy pocas series recientes. El Elo todavía no es confiable.');C.push('El Elo solo mira resultados: no sabe de cambios de plantel ni del parche. En pretemporada los equipos cambian mucho.')}
  const cm=comunes(p);if(cm.length){const x=cm.flatMap(c=>c.A),y=cm.flatMap(c=>c.B);if(p.juego==='futbol')E.push(`Ante sus ${cm.length} rivales en común, ${a} sacó ${pts(x)} de ${x.length*3} puntos y ${b} ${pts(y)} de ${y.length*3}.`);else E.push(`Tienen ${cm.length} rivales en común.`);
   if(cm.some(c=>c.A.some(i=>c.B.every(j=>i.l&&j.l&&i.l!==j.l))))C.push('Contra algunos rivales en común, uno jugó de local y el otro de visita. La comparación no es pareja.')}
  const V=valor(p);if(V.length){const m=V.slice().sort((x,y)=>y.v-x.v)[0];if(m.v<=0)C.push('Ninguna cuota paga más que la probabilidad de referencia. No hay un error de cuota a la vista.');else C.push(`${m.n} paga más que la referencia (+${dec(m.v*100)}%). Antes de creerlo, revisa si la referencia está vieja o si hay una baja de última hora.`)}
@@ -306,7 +320,11 @@ const lista=t=>txt(t).split(/[,\n]/).map(x=>x.trim()).filter(Boolean),ape=x=>nk(
 function siguen(p,s,f){const pl=lista(p['plantel'+s]).map(ape);if(!pl.length)return null;const l=txt(p['alin'+s]).split('\n').map(x=>x.split('|').map(y=>y.trim())).find(x=>x[0]===f);if(!l)return null;const T=lista(l[l.length-1]);if(!T.length)return null;const no=T.filter(x=>!pl.includes(ape(x)));return{n:T.length-no.length,t:T.length,no}}
 function epoca(p,f){const a=new Date(f+'T12:00'),b=new Date((txt(p.fecha)||dia()).slice(0,10)+'T12:00'),d=Math.round((b-a)/864e5);if(isNaN(d))return'';const Y=b.getFullYear(),m=b.getMonth()+1,cie=m>=9?new Date(Y,8,4):m>=3&&m<=5?new Date(Y,1,6):null;
  const hace=d<45?`hace ${d} días`:d<730?`hace ${Math.floor(d/30.4)} meses`:`hace ${Math.floor(d/365)} años`;return{hace,d,mismo:cie&&a>=cie&&['E0','E1','D1','I1','SP1','F1'].includes(p._k)}}
-function plantel(p,s,f){const e=epoca(p,f),q=siguen(p,s,f);if(!e)return null;return h('div',{},h('p',{class:'soft'},f.split('-').reverse().join('-')+', '+e.hace),q?h('p',{class:q.n/q.t<.6?'bad':''},h('b',{},`Siguen ${q.n} de ${q.t} titulares. `),q.no.length?'Ya no están: '+q.no.join(', ')+'.':''):h('p',{class:e.d>365?'bad':''},e.mismo?'Plantel casi igual: no hubo mercado de fichajes desde entonces.':e.d>365?'Hace más de un año. Probablemente es otro plantel.':'Titulares sin revisar.'))}
+function plantel(p,s,f){const e=epoca(p,f),q=siguen(p,s,f);if(!e)return null;let t,c,ti;
+ if(q){const pc=Math.round(q.n/q.t*100);t='👥 '+pc+'%';c=pc>=80?'ok':pc>=60?'mid':'bad';ti=`Siguen ${q.n} de ${q.t} titulares`+(q.no.length?'. Ya no están: '+q.no.join(', '):'')}
+ else if(e.mismo){t='👥 ≈';c='ok';ti='Plantel casi igual'}else if(e.d>365){t='⚠';c='bad';ti='Hace más de un año: probablemente otro plantel'}else{t='?';c='';ti='Titulares sin revisar'}
+ return h('span',{class:'tit '+c,title:ti+' ('+e.hace+')',tabindex:'0',onclick:ev=>{ev.target.classList.toggle('abre')}},t,h('span',{class:'tip'},ti+', '+e.hace))}
+const leyenda=()=>h('p',{class:'soft ley'},'👥 % de titulares de ese partido que siguen hoy · ? sin revisar · ⚠ hace más de un año. Toca el ícono para ver el detalle.');
 /* datos y modelo */
 const DIV={E0:'Premier League',E1:'Championship',E2:'League One',E3:'League Two',EC:'National League',SC0:'Premiership de Escocia',SC1:'Championship de Escocia',SC2:'League One de Escocia',SC3:'League Two de Escocia',D1:'Bundesliga',D2:'2. Bundesliga',I1:'Serie A',I2:'Serie B de Italia',SP1:'LaLiga',SP2:'LaLiga 2',F1:'Ligue 1',F2:'Ligue 2',N1:'Eredivisie',B1:'Liga de Bélgica',P1:'Liga de Portugal',T1:'Superliga de Turquía',G1:'Superliga de Grecia'};
 const PAIS={Argentina:'Argentina',Brazil:'Brasil',Mexico:'México',USA:'Estados Unidos'};
@@ -314,16 +332,28 @@ const AL={'manchester united':'man united','manchester city':'man city','notting
 const can=t=>{const k=nk(txt(t).trim());return AL[k]||k};
 let mem={};
 const M=['g','t','o','c','k'],MN={g:'Goles',t:'Tiros',o:'Tiros al arco',c:'Córners',k:'Tarjetas'};
-function ligas(){if(mem.l)return mem.l;const o={};const add=(k,n,f,act)=>{o[k]={n,act,p:f.split('\n').filter(Boolean).map(l=>{const c=l.split(';'),v=i=>c[i]===''||c[i]==null?null:+c[i];return{f:c[0],h:c[1],a:c[2],H:{g:v(3),t:v(5),o:v(7),c:v(9),k:v(11)},A:{g:v(4),t:v(6),o:v(8),c:v(10),k:v(12)}}}).sort((x,y)=>x.f.localeCompare(y.f))}};
+function ligas(){if(mem.l)return mem.l;const o={};const add=(k,n,f,act)=>{o[k]={n,act,p:f.split('\n').filter(Boolean).map(l=>{const c=l.split(';'),v=i=>c[i]===''||c[i]==null?null:+c[i];return{f:c[0],h:c[1],a:c[2],r:c[13]||'',H:{g:v(3),t:v(5),o:v(7),c:v(9),k:v(11)},A:{g:v(4),t:v(6),o:v(8),c:v(10),k:v(12)}}}).sort((x,y)=>x.f.localeCompare(y.f))}};
  add('E0','Premier League',$('#base').textContent.trim(),'2026-12-24');for(const[k,d]of Object.entries(S.datos))if(d.filas&&k!=='fixtures')add(k,d.nombre,d.filas,d.act);return mem.l=o}
-function fixtures(){if(mem.f)return mem.f;const o={};for(const l of txt(S.datos.fixtures?.filas).split('\n').filter(Boolean)){const c=l.split(';'),[k,f,a,b,xa,xe,xb,va,ve,vb]=c,V=[va,ve,vb].map(Number),s=V.every(x=>x>1)?V.reduce((t,x)=>t+1/x,0):0,P=i=>s?dec(100/V[i]/s):'';
-  o['fx-'+nk(f.slice(0,10)+a+b).replace(/[^a-z0-9]/g,'')]={juego:'futbol',torneo:k,fecha:f,a,b,cA:xa,cE:xe,cB:xb,pA:P(0),pE:P(1),pB:P(2),pf:'mejor cuota y promedio del mercado de Football-Data.co.uk, sin el margen de la casa',fuentes:'https://football-data.co.uk/matches.php',act:S.datos.fixtures.act}}return mem.f=o}
-function todos(){const o={},fx=fixtures(),key=p=>txt(p.fecha).slice(0,10)+can(p.a)+can(p.b),m={};for(const[i,p]of Object.entries(fx)){o[i]=p;m[key(p)]=i}
+function fixtures(){if(mem.f)return mem.f;const o={};for(const l of txt(S.datos.fixtures?.filas).split('\n').filter(Boolean)){const c=l.split(';'),[k,f,a,b,xa,xe,xb,va,ve,vb,arb]=c,V=[va,ve,vb].map(Number),s=V.every(x=>x>1)?V.reduce((t,x)=>t+1/x,0):0,P=i=>s?dec(100/V[i]/s):'';
+  o['fx-'+nk(f.slice(0,10)+a+b).replace(/[^a-z0-9]/g,'')]={juego:'futbol',torneo:k,fecha:f,a,b,arb:arb||'',cA:xa,cE:xe,cB:xb,pA:P(0),pE:P(1),pB:P(2),pf:'mejor cuota y promedio del mercado de Football-Data.co.uk, sin el margen de la casa',fuentes:'https://football-data.co.uk/matches.php',act:S.datos.fixtures.act}}return mem.f=o}
+
+function lolR(g='lol'){if(mem['e'+g])return mem['e'+g];const loc=t=>{const d=new Date(t.replace(' ','T')+':00Z');return isNaN(d)?t:dia(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+ const R=txt(S[g]?.filas).split('\n').filter(Boolean).map(l=>{const c=l.split(';'),[f,t,a,b,x,y]=c,v=g==='valorant';return{f:loc(f),t,a,b,x:x===''||x==null?null:+x,y:y===''||y==null?null:+y,bo:v?'':c[6],cA:v?c[6]||'':'',cB:v?c[7]||'':''}});
+ const elo={},E=t=>elo[t]??1500;for(const r of R)if(r.x!=null&&r.y!=null&&r.x!==r.y){const ea=1/(1+10**((E(r.b)-E(r.a))/400)),s=r.x>r.y?1:0,k=24*Math.min(2,1+Math.abs(r.x-r.y)/3);r.ea=ea;elo[r.a]=E(r.a)+k*(s-ea);elo[r.b]=E(r.b)-k*(s-ea)}
+ return mem['e'+g]={R,elo,E}}
+function lolFx(g='lol'){const{R}=lolR(g),o={},lim=dia(new Date(Date.now()-864e5));for(const r of R)if(r.x==null&&r.f.slice(0,10)>=lim)o[g+'-'+nk(r.f+r.a+r.b).replace(/[^a-z0-9]/g,'')]={juego:g,torneo:r.t,fecha:r.f,a:r.a,b:r.b,formato:r.bo?'Bo'+r.bo:'',cA:r.cA,cB:r.cB,fuentes:g==='lol'?'https://lol.fandom.com':'https://oddspapi.io',pf:'',act:S[g]?.act};return o}
+function lolEnrich(p){const{R,E}=lolR(p.juego),f=txt(p.fecha)||'9999',o={...p};const jug=R.filter(r=>r.x!=null&&r.f<f);
+ for(const[t,s]of[[p.a,'A'],[p.b,'B']]){const m=jug.filter(r=>r.a===t||r.b===t).reverse().map(r=>{const yo=r.a===t;return`${r.f.slice(0,10)} | ${yo?r.b:r.a} | - | ${yo?r.x+'-'+r.y:r.y+'-'+r.x} | | ${r.t}`});o['sea'+s]=m.join('\n');if(!txt(o['ult'+s]))o['ult'+s]=m.slice(0,10).join('\n')}
+ if(!txt(o.h2h))o.h2h=jug.filter(r=>(r.a===p.a&&r.b===p.b)||(r.a===p.b&&r.b===p.a)).reverse().map(r=>`${r.f.slice(0,10)} ${r.a===p.a?r.x+'-'+r.y:r.y+'-'+r.x}`).join('\n');
+ const na=jug.filter(r=>r.a===p.a||r.b===p.a).length,nb=jug.filter(r=>r.a===p.b||r.b===p.b).length;
+ if(!p.pA&&na>=5&&nb>=5){const ea=1/(1+10**((E(p.b)-E(p.a))/400));o.pA=dec(ea*100);o.pB=dec((1-ea)*100);o.pf=`Elo propio con ${jug.length} series de ${p.juego==='lol'?'Leaguepedia':'OddsPapi'}`}
+ o._elo=[Math.round(E(p.a)),Math.round(E(p.b)),na,nb];return o}
+function todos(){const o={},fx={...fixtures(),...lolFx('lol'),...lolFx('valorant')},key=p=>txt(p.fecha).slice(0,10)+can(p.a)+can(p.b),m={};for(const[i,p]of Object.entries(fx)){o[i]=p;m[key(p)]=i}
  for(const[i,p]of Object.entries(S.partidos)){const j=p.juego==='futbol'&&m[key(p)],x=j&&fx[j];if(x)delete o[j];o[i]=x&&!p.cA?{...p,cA:x.cA,cE:x.cE,cB:x.cB,pA:x.pA,pE:x.pE,pB:x.pB,pf:x.pf}:p}return o}
 function buscaLiga(a,b){const x=can(a),y=can(b);for(const[k,l]of Object.entries(ligas())){const s=l.s||(l.s=new Set(l.p.flatMap(p=>[can(p.h),can(p.a)])));if(s.has(x)&&s.has(y))return k}return null}
-function modelo(k,a,b,f){const L=ligas()[k].p.filter(p=>p.f<f),x=can(a),y=can(b),R={n:L.length};if(L.length<20)return null;
+function modelo(k,a,b,f,bj){const L=ligas()[k].p.filter(p=>p.f<f),x=can(a),y=can(b),R={n:L.length};if(L.length<20)return null;
  for(const m of M){const q=L.filter(p=>p.H[m]!=null&&p.A[m]!=null);if(q.length<20)continue;const h=q.reduce((t,p)=>t+p.H[m],0)/q.length,v=q.reduce((t,p)=>t+p.A[m],0)/q.length;
-  const fz=(t,at)=>{let s=0,n=0;for(const p of q){if(can(p.h)===t){s+=at?p.H[m]/h:p.A[m]/v;n++}else if(can(p.a)===t){s+=at?p.A[m]/v:p.H[m]/h;n++}}return(s+4)/(n+4)};
+  const fz=(t,at)=>{let s=0,n=0;for(const p of q){if(can(p.h)===t){s+=at?p.H[m]/h:p.A[m]/v;n++}else if(can(p.a)===t){s+=at?p.A[m]/v:p.H[m]/h;n++}}return(s+2)/(n+2)};
   R[m]={fa:fz(x,1)*fz(y,0),fb:fz(y,1)*fz(x,0),h,v,l:h+v};R[m].a=h*R[m].fa;R[m].b=v*R[m].fb}
  if(R.g&&R.o){R.g.a=R.g.h*(R.g.fa+R.o.fa)/2;R.g.b=R.g.v*(R.g.fb+R.o.fb)/2}
  if(!R.g)return null;const po=(l,i)=>{let r=Math.exp(-l);for(let j=1;j<=i;j++)r*=l/j;return r};let A=0,E=0,B=0,am=0;const mk=[];
@@ -333,7 +363,7 @@ function modelo(k,a,b,f){const L=ligas()[k].p.filter(p=>p.f<f),x=can(a),y=can(b)
 function tablaL(k,f='9999'){const T={};for(const p of ligas()[k].p){if(p.f>=f)continue;for(const[t,x,y]of[[p.h,p.H,p.A],[p.a,p.A,p.H]]){const r=T[t]||(T[t]={t,n:0,pts:0,dg:0,s:{},z:{},c:{}});r.n++;r.pts+=x.g>y.g?3:x.g===y.g?1:0;r.dg+=x.g-y.g;for(const m of M)if(x[m]!=null&&y[m]!=null){r.s[m]=(r.s[m]||0)+x[m];r.z[m]=(r.z[m]||0)+y[m];r.c[m]=(r.c[m]||0)+1}}}
  return Object.values(T).sort((x,y)=>y.pts-x.pts||y.dg-x.dg||(y.s.g||0)-(x.s.g||0)).map((r,i)=>({...r,pos:i+1}))}
 const prom=(r,m,z)=>r.c[m]?r[z?'z':'s'][m]/r.c[m]:null;
-function enrich(p){if(p.juego!=='futbol')return p;const k=buscaLiga(p.a,p.b);if(!k)return p;const f=(txt(p.fecha)||'9999').slice(0,10),L=ligas()[k],T=tablaL(k,f),o={...p,_k:k};
+function enrich(p){if(p.juego==='lol'||p.juego==='valorant')return S[p.juego]?lolEnrich(p):p;if(p.juego!=='futbol')return p;const k=buscaLiga(p.a,p.b);if(!k)return p;const f=(txt(p.fecha)||'9999').slice(0,10),L=ligas()[k],T=tablaL(k,f),o={...p,_k:k};
  for(const[t,s]of[[p.a,'A'],[p.b,'B']]){const r=T.find(x=>can(x.t)===can(t));if(!r)continue;const sea=L.p.filter(x=>x.f<f&&(can(x.h)===can(t)||can(x.a)===can(t))).reverse().map(x=>{const h=can(x.h)===can(t),v=h?x.a:x.h;return`${x.f} | ${v} | ${h?'L':'V'} | ${h?x.H.g+'-'+x.A.g:x.A.g+'-'+x.H.g} | ${T.find(z=>z.t===v)?.pos||''}`});o['sea'+s]=sea.join('\n');if(!txt(o['ult'+s]))o['ult'+s]=sea.slice(0,10).join('\n');
   o['pos'+s]=o['pos'+s]||r.pos+'°';o['div'+s]=o['div'+s]||L.n;if(!txt(o['st'+s]))o['st'+s]=M.filter(m=>r.c[m]).flatMap(m=>[`${MN[m]} a favor: ${dec(prom(r,m))}`,`${MN[m]} en contra: ${dec(prom(r,m,1))}`]).join('\n')}
  return o}
@@ -357,7 +387,10 @@ function vModelo(p){const k=p._k;if(p.juego!=='futbol')return h('p',{class:'boar
  const R=modelo(k,p.a,p.b,(txt(p.fecha)||'9999').slice(0,10));if(!R)return h('p',{class:'board'},'Aún hay muy pocos partidos de esta liga para calcular.');
  const eq=m=>R[m]?[h('h3',{},MN[m]),med('Total esperado',R[m].a+R[m].b,R[m].l),med(p.a,R[m].a,0),med(p.b,R[m].b,0)]:[h('p',{},'Esta liga no trae '+MN[m].toLowerCase()+'.')];
  const mas=(m,ns)=>R[m]?ns.map(n=>med(`Más de ${dec(n)} ${MN[m].toLowerCase()}`,R.mas(m,Math.floor(n)),0,pc)):[];
- const T={res:()=>[h('div',{class:'probt'},h('span',{},p.a+' '+pc(R.p[0])),h('span',{},'Empate '+pc(R.p[1])),h('span',{},p.b+' '+pc(R.p[2]))),h('div',{class:'prob','aria-hidden':'true'},R.p.map(x=>h('span',{style:`width:${x*100}%`}))),med('Goles esperados',R.g.a+R.g.b,R.g.l,x=>dec(x,2)),med('Ambos marcan',R.am,R.lam,pc),med('Más de 2,5 goles',R.mas('g',2),R.lm(2),pc),...['t','o','c','k'].filter(m=>R[m]).map(m=>med(MN[m]+' esperados'.replace('os',m==='k'?'as':'os'),R[m].a+R[m].b,R[m].l))],
+ const arbi=()=>{if(!p.arb)return null;const q=ligas()[k].p.filter(x=>x.r===p.arb&&x.H.k!=null&&x.A.k!=null);return q.length?{n:q.length,t:q.reduce((t,x)=>t+x.H.k+x.A.k,0)/q.length}:null},AR=arbi();
+ const fav=R.p[0]>=R.p[2]?[p.a,R.p[0]]:[p.b,R.p[2]],tot=m=>R[m]?dec(R[m].a+R[m].b,2):null;
+ const resumen=h('div',{class:'resu'},h('h3',{},'Análisis del partido'),h('p',{},`${fav[0]} tiene más opciones de ganar según el modelo (${pc(fav[1])}); el empate está en ${pc(R.p[1])}. Se esperan ${dec(R.g.a+R.g.b,2)} goles: ${p.a} ${dec(R.g.a,2)} y ${p.b} ${dec(R.g.b,2)}. Más de 2,5 goles: ${pc(R.mas('g',2))}; ambos marcan: ${pc(R.am)}.`+[['k','tarjetas'],['c','córners'],['t','tiros'],['o','tiros al arco']].filter(([m])=>R[m]).map(([m,n])=>` ${n[0].toUpperCase()+n.slice(1)} esperados: ${tot(m)}.`).join('')+(p.arb?(AR?` Árbitro: ${p.arb}, con ${dec(AR.t)} tarjetas por partido en ${AR.n} partidos de esta liga${R.k?(AR.t>R.k.l+.5?'. Saca más que el promedio, eso puede subir las tarjetas.':AR.t<R.k.l-.5?'. Saca menos que el promedio.':'. Está cerca del promedio.'):'.'}`:` Árbitro: ${p.arb}, sin partidos suyos en esta liga todavía.`):'')));
+ const T={res:()=>[resumen,h('div',{class:'probt'},h('span',{},p.a+' '+pc(R.p[0])),h('span',{},'Empate '+pc(R.p[1])),h('span',{},p.b+' '+pc(R.p[2]))),h('div',{class:'prob','aria-hidden':'true'},R.p.map(x=>h('span',{style:`width:${x*100}%`}))),med('Goles esperados',R.g.a+R.g.b,R.g.l,x=>dec(x,2)),med('Ambos marcan',R.am,R.lam,pc),med('Más de 2,5 goles',R.mas('g',2),R.lm(2),pc),...['t','o','c','k'].filter(m=>R[m]).map(m=>med(MN[m]+' esperados'.replace('os',m==='k'?'as':'os'),R[m].a+R[m].b,R[m].l))],
  g:()=>[...eq('g'),med('Ambos marcan',R.am,R.lam,pc),...[1,2,3].map(n=>med(`Más de ${n},5 goles`,R.mas('g',n),R.lm(n),pc)),h('h3',{},'Marcadores más probables'),h('p',{},R.mk.map(([a,z])=>`${a} (${pc(z)})`).join(', '))],
  t:()=>[...eq('t'),...eq('o')],c:()=>[...eq('c'),...mas('c',[8.5,9.5,10.5])],k:()=>[...eq('k'),...mas('k',[3.5,4.5,5.5])]};
  const rf=[p.pA,p.pE,p.pB].map(num),df=rf.every(x=>x>0)?Math.max(...rf.map((x,i)=>Math.abs(x/100-R.p[i]))):0;
@@ -368,15 +401,24 @@ const tabla=(hd,rows)=>h('div',{class:'scroll'},h('table',{},h('thead',{},h('tr'
 const res=x=>[h('span',{class:'f '+(x.x=='G'?'ok':x.x=='P'?'bad':'')},x.x),` ${x.g}-${x.k} ${({L:'local',V:'visita'})[x.l]||x.l}`];
 function proms(p,r){const P=s=>txt(s).split('\n').map(l=>{const i=l.lastIndexOf(':');return i>0?[l.slice(0,i).trim(),l.slice(i+1).trim()]:null}).filter(Boolean),A=P(p.stA),B=P(p.stB);if(!A.length&&!B.length)return null;const ks=[...new Set([...A,...B].map(x=>x[0]))],g=(l,k)=>(l.find(x=>x[0]===k)||[,'Sin datos'])[1];return h('section',{class:'board'},h('h3',{},'Promedios por partido'),ks.map(k=>r(k,g(A,k),g(B,k))))}
 function tValor(p){const V=valor(p);if(!V.length)return null;return h('section',{},h('h3',{},'¿La cuota paga lo suficiente?'),h('p',{},'Compara la probabilidad de referencia con la que exige la cuota. Si la referencia es mayor, podría haber valor.'),tabla(['Resultado','Cuota','Referencia','La cuota exige','Por cada $1.000'],V.map(x=>[x.n,dec(x.c,2),dec(x.pr*100)+'%',dec(100/x.c)+'%',h('span',{class:x.v>0?'ok':'bad'},(x.v>0?'+':'')+clp(x.v*1000))])),p.pf?h('p',{class:'soft'},'Origen: '+p.pf):null)}
-function tComun(p){const c=comunes(p);if(!c.length)return null;c.sort((x,y)=>y.A[0].f.localeCompare(x.A[0].f));return h('section',{},h('h3',{},'Rivales en común'),h('p',{},'Cómo le fue a cada uno contra el mismo rival, y si el equipo de entonces sigue siendo el mismo.'),c.map(x=>h('div',{class:'riv'},h('div',{class:'eq'},esc(x.n),h('b',{},x.n)),h('div',{class:'two'},[['A',x.A,p.a],['B',x.B,p.b]].map(([s,l,t])=>h('div',{},h('b',{},t),l.map(i=>h('div',{},h('div',{},res(i)),plantel(p,s,i.f)))))))))}
-function tHist(p){return h('section',{},h('h3',{},'Historial entre ellos'),h2h(p.h2h).length?h2h(p.h2h).map(x=>h('div',{class:'riv'},h('b',{},`${p.a} ${x.a}-${x.b} ${p.b}`),x.f?h('div',{class:'two'},[['A',p.a],['B',p.b]].map(([s,t])=>h('div',{},h('b',{},t),plantel(p,s,x.f)))):h('p',{class:'soft'},x.t))):h('p',{},'Sin datos'))}
-function tUlt(p){return['A','B'].map(k=>{const u=ult(p['ult'+k]);return u.length?h('section',{},h('h3',{},'Últimos partidos de '+p[k.toLowerCase()]),tabla(['Fecha','Rival','Resultado','Puesto del rival'],u.map(x=>[x.f.split('-').reverse().join('-'),h('span',{},esc(x.r),x.r),res(x),x.pos?x.pos+'°':'']))):null})}
+const nBaj=v=>{const t=txt(v).trim();if(!t||/^(ninguna|sin bajas)/i.test(t))return 0;return t.split(/[\n,;]/).map(x=>x.trim().toLowerCase()).filter(x=>x&&!/duda|doubt|\?/.test(x)).length};
+function tBajas(p){const parse=v=>{const t=txt(v).trim();if(!t||/^(ninguna|sin bajas)/i.test(t))return t?[]:null;return t.split(/[\n,;]/).map(x=>x.trim()).filter(Boolean).map(x=>{const l=x.toLowerCase();const k=/suspend|sancion|roja|amarilla/.test(l)?['🟥','Suspendido','bad']:/duda|doubt|en duda|\?/.test(l)?['?','Duda','mid']:['✚','Lesionado','bad'];const n=x.replace(/\(.*?\)|[-–:].*$/,'').replace(/\b(suspendido|lesionado|duda|en duda)\b/gi,'').trim()||x;return{n,k}})};
+ const col=(k)=>{const l=parse(p['bajas'+k]),t=p[k.toLowerCase()];return h('div',{class:'bcol'},h('div',{class:'eq'},esc(t),h('b',{},t)),l===null?h('p',{class:'soft'},'Sin revisar'):!l.length?h('p',{class:'soft'},'Sin bajas'):l.map(x=>h('div',{class:'bj'},h('span',{class:'bi '+x.k[2]},x.k[0]),h('div',{},h('b',{},x.n),h('div',{class:x.k[2]},x.k[1])))))};
+ const nA=parse(p.bajasA),nB=parse(p.bajasB),tot=(nA||[]).length+(nB||[]).length;
+ return h('div',{class:'bajas'},h('div',{class:'bh'},h('span',{class:'bi bad'},'✚'),h('b',{},'Bajas y dudas'),h('span',{class:'cnt'},tot)),h('div',{class:'two'},col('A'),col('B')))}
+function tComun(p){const c=comunes(p);if(!c.length)return null;c.sort((x,y)=>y.A[0].f.localeCompare(x.A[0].f));
+ const cel=(l,k)=>h('div',{class:'cel'},l.map(i=>h('div',{},res(i),' ',plantel(p,k,i.f))));
+ return h('section',{},h('h3',{},'Rivales en común'),leyenda(),tabla(['Rival',p.a,p.b],c.map(x=>[h('span',{},esc(x.n),x.n),cel(x.A,'A'),cel(x.B,'B')])))}
+function tHist(p){const l=h2h(p.h2h);return h('section',{},h('h3',{},'Historial entre ellos'),l.length?tabla(['Resultado',p.a,p.b],l.map(x=>[`${p.a} ${x.a}-${x.b} ${p.b}`,x.f?plantel(p,'A',x.f):'',x.f?plantel(p,'B',x.f):x.t||''])):h('p',{},'Sin datos'))}
+function tUlt(p){const S=['A','B'].map(k=>{const u=ult(p['ult'+k]);return u.length?tabla(['Fecha','Rival','Resultado','Puesto del rival'],u.map(x=>[x.f.split('-').reverse().join('-'),h('span',{},esc(x.r),x.r),res(x),x.pos?x.pos+'°':''])):h('p',{},'Sin datos')});
+ const box=h('div',{},S[0]),bt=['A','B'].map((k,i)=>h('button',{type:'button',class:'pes'+(i?'':' on'),onclick:()=>{box.replaceChildren(S[i]);bt.forEach((b,j)=>b.classList.toggle('on',i===j))}},p[k.toLowerCase()]));
+ return h('section',{},h('h3',{},'Últimos partidos'),h('div',{class:'pests'},bt),box)}
 function vPartido(id){const base=todos()[id],p=base&&enrich(base);if(!p||!J[p.juego])return[h('p',{},modo==='cargando'?'Cargando…':'Este partido ya no existe.'),link('Volver a partidos','#partidos')];
  const{E,C}=analisis(p),r=(t,x,y)=>h('div',{class:'cmp'},h('div',{},x),h('div',{},t),h('div',{},y)),d=v=>txt(v).trim()||'Sin datos';
  const TB=[['res','Resumen'],['g','Goles'],['t','Tiros'],['c','Córners'],['k','Tarjetas'],['an','Análisis']];const cab=[link('Volver a partidos','#partidos','volver'),h('div',{class:'board'},h('div',{class:'vs'},h('h2',{},esc(p.a),p.a),h('span',{class:'soft'},'vs'),h('h2',{},esc(p.b),p.b)),h('p',{class:'soft'},[p.torneo,p.formato,fecha(p.fecha)].filter(Boolean).join(', ')),r('Últimos cinco',chips(fdat(p)('A')),chips(fdat(p)('B'))),r('Puesto',p.posA||'Sin datos',p.posB||'Sin datos'),p.cA?r('Cuotas',p.cA,p.cB):null,p.cE?h('p',{class:'soft'},'Cuota del empate: '+p.cE):null),h('div',{class:'tabs'},TB.map(([k,t])=>h('button',{type:'button',id:'t-'+k,'aria-pressed':String(tab===k),onclick:()=>{tab=k;render()}},t)))];
  if(tab!=='an')return[...cab,vModelo(p),tab==='res'?[tValor(p),tComun(p),tHist(p),tUlt(p)]:null];
  return[cab[0],cab[2],h('div',{class:'board'},h('div',{class:'vs'},h('h2',{},esc(p.a),p.a),h('span',{class:'soft'},'vs'),h('h2',{},esc(p.b),p.b)),h('p',{class:'soft'},[J[p.juego],p.torneo,p.formato,fecha(p.fecha)].filter(Boolean).join(', ')),p.ctx?h('p',{},p.ctx):null,p.divA||p.divB||p.posA||p.posB?r('Categoría y puesto',[p.divA,p.posA].filter(Boolean).join(', ')||'Sin datos',[p.divB,p.posB].filter(Boolean).join(', ')||'Sin datos'):null,
- r('Forma reciente',chips(fdat(p)('A')),chips(fdat(p)('B'))),r('Bajas y dudas',d(p.bajasA),d(p.bajasB)),r('Jugadores clave',d(p.jugA),d(p.jugB)),r(p.juego==='futbol'?'Datos':'Mapas y estilo',d(p.notaA),d(p.notaB)),r('Cuota',d(p.cA),d(p.cB)),p.cE?h('p',{class:'soft'},'Cuota del empate: '+p.cE):null),
+ r('Forma reciente',chips(fdat(p)('A')),chips(fdat(p)('B'))),tBajas(p),r('Jugadores clave',d(p.jugA),d(p.jugB)),r(p.juego==='futbol'?'Datos':'Mapas y estilo',d(p.notaA),d(p.notaB)),r('Cuota',d(p.cA),d(p.cB)),p.cE?h('p',{class:'soft'},'Cuota del empate: '+p.cE):null),
  h('div',{class:'voices'},h('div',{class:'voice'},h('h3',{},'El Estadístico'),h('ul',{},E.map(x=>h('li',{},x)))),h('div',{class:'voice c'},h('h3',{},'El Crítico'),h('ul',{},C.map(x=>h('li',{},x))))),
  proms(p,r),tValor(p),tComun(p),tUlt(p),
  tHist(p),
@@ -454,6 +496,6 @@ function render(){nE=0;const x=location.hash.slice(1)||'partidos',m=x.match(/^(p
 function llega(){const x=location.hash.slice(1);if(x==='registro')upd();else if(x==='nuevo'||x==='guia'||x==='datos')return;else if(x.startsWith('editar-')){if(!app.querySelector('form'))render()}else render()}
 addEventListener('hashchange',()=>{render();if(innerWidth<900||!location.hash.startsWith('#partido-'))scrollTo(0,0)});render();
 (async()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'{}');S.partidos=v.partidos||{};S.config=v.config||{}}catch(e){}
- try{const x=await fetch('datos.json',{cache:'no-cache'});if(!x.ok)throw 0;const d=await x.json();S.datos={...d.ligas,fixtures:d.fixtures};S.info=d;if(Date.now()-new Date(d.act)>3*864e5)aviso('Los datos llevan más de tres días sin actualizarse. Revisa la pestaña Actions de tu repositorio en GitHub.')}catch(e){aviso('Todavía no hay datos descargados. Ejecuta “Actualizar Previa” en la pestaña Actions de tu repositorio en GitHub.')}
+ try{const x=await fetch('datos.json',{cache:'no-cache'});if(!x.ok)throw 0;const d=await x.json();S.datos={...d.ligas,fixtures:d.fixtures};S.lol=d.lol;S.valorant=d.val;S.info=d;if(Date.now()-new Date(d.act)>3*864e5)aviso('Los datos llevan más de tres días sin actualizarse. Revisa la pestaña Actions de tu repositorio en GitHub.')}catch(e){aviso('Todavía no hay datos descargados. Ejecuta “Actualizar Previa” en la pestaña Actions de tu repositorio en GitHub.')}
  mem={};modo='listo';llega()})();
 </script></body></html>
