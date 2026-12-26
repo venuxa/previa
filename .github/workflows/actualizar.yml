@@ -21,6 +21,7 @@ jobs:
         env:
           ODDSPAPI_KEY: ${{ secrets.ODDSPAPI_KEY }}
           HIGHLIGHTLY_KEY: ${{ secrets.HIGHLIGHTLY_KEY }}
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
       - run: |
           git config user.name "previa"
           git config user.email "previa@users.noreply.github.com"
