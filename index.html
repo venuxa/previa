@@ -769,7 +769,7 @@ function vValorT(){const hoy=dia(),o=[];
 function render(){nE=0;const x=location.hash.slice(1)||'partidos',m=x.match(/^(partido|editar)-([\w-]+)$/),f=document.activeElement?.id;
  const det=m&&m[1]==='partido';const v=det||x==='partidos'?[h('div',{class:'split'+(det?' det':'')},vLista(det?m[2]:null),h('div',{},det?vPartido(m[2]).flat(4).filter(Boolean):h('p',{class:'board'},'Elige un partido para ver su análisis.')))]:m?vForm(m[2]):x==='guia'?vGuia():x==='pronosticos'?vPron():x==='valor'?vValorT():[h('p',{},'Esta sección no existe.')];
  app.replaceChildren(...v.flat(3).filter(Boolean));const cur=['registro','guia','pronosticos','valor'].includes(x)?x:'partidos';
- $('#nav').replaceChildren(...[['partidos','Partidos'],['pronosticos','Pronósticos'],['valor','Buen precio'],['guia','Guía']].map(([k,t])=>h('a',{href:'#'+k,'aria-current':k===cur?'page':null},t)));if(f)document.getElementById(f)?.focus()}
+ $('#nav').replaceChildren(...[['partidos','Partidos'],['pronosticos','Pronósticos'],['valor','Buen precio'],['guia','Guía']].map(([k,t])=>h('a',{href:'#'+k,'aria-current':k===cur?'page':null},t)),h('a',{href:'/AWELA/#apuestas'},'Mis apuestas'));if(f)document.getElementById(f)?.focus()}
 function llega(){const x=location.hash.slice(1);if(x==='registro')upd();else if(x==='nuevo'||x==='guia'||x==='datos')return;else if(x.startsWith('editar-')){if(!app.querySelector('form'))render()}else render()}
 addEventListener('hashchange',()=>{render();if(innerWidth<900||!location.hash.startsWith('#partido-'))scrollTo(0,0)});render();
 (async()=>{try{const v=JSON.parse(localStorage.getItem(LS)||'{}');S.partidos=v.partidos||{};S.config=v.config||{}}catch(e){}
