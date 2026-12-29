@@ -422,7 +422,7 @@ def valorant(ahora, viejo):
 
 def es_tour(x):
     t = " ".join(str(x.get(k) or "") for k in ("categoryName", "tournamentName")).upper()
-    return ("ATP" in t or "WTA" in t or "GRAND SLAM" in t or "AUSTRALIAN OPEN" in t) and "DOUBLES" not in t and "DOBLES" not in t
+    return ("ATP" in t or "WTA" in t or "GRAND SLAM" in t or "AUSTRALIAN OPEN" in t or "UNITED CUP" in t) and "DOUBLES" not in t and "DOBLES" not in t
 
 
 def tenis(ahora, viejo):
