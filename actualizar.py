@@ -942,6 +942,93 @@ def premier_faltan(ahora, fx):
     return sorted(o)
 
 
+# Respaldo del calendario para las demás ligas: marcador público de ESPN, sin clave.
+ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer/{}/scoreboard?dates={}"
+ESPN_LIGAS = {"SP1": "esp.1", "I1": "ita.1", "D1": "ger.1", "F1": "fra.1", "P1": "por.1", "N1": "ned.1", "B1": "bel.1", "SC0": "sco.1",
+              "T1": "tur.1", "G1": "gre.1", "argentina-liga-profesional": "arg.1", "brazil-serie-a": "bra.1", "mexico-liga-mx": "mex.1"}
+ESPN_EQUIPOS = {
+    "athletic club": "Ath Bilbao", "atletico madrid": "Ath Madrid", "deportivo": "La Coruna", "espanyol": "Espanol", "racing santander": "Santander",
+    "rayo vallecano": "Vallecano", "real betis": "Betis", "real sociedad": "Sociedad", "celta vigo": "Celta",
+    "ac milan": "Milan", "as roma": "Roma", "internazionale": "Inter",
+    "1 fc union berlin": "Union Berlin", "bayer leverkusen": "Leverkusen", "borussia dortmund": "Dortmund", "borussia monchengladbach": "M'gladbach",
+    "eintracht frankfurt": "Ein Frankfurt", "fc cologne": "FC Koln", "hamburg sv": "Hamburg", "sc paderborn 07": "Paderborn",
+    "paris saint germain": "Paris SG", "stade rennais": "Rennes",
+    "academico de viseu": "Academico Viseu", "braga": "Sp Braga", "c d nacional": "Nacional", "sporting cp": "Sp Lisbon", "vitoria de guimaraes": "Guimaraes",
+    "ado den haag": "Den Haag", "fortuna sittard": "For Sittard", "nec nijmegen": "Nijmegen", "pec zwolle": "Zwolle", "psv": "PSV Eindhoven", "ajax amsterdam": "Ajax",
+    "feyenoord rotterdam": "Feyenoord", "kaa gent": "Gent", "oh leuven": "Oud-Heverlee Leuven", "sint truidense": "St Truiden", "standard liege": "Standard",
+    "union st gilloise": "St. Gilloise", "waasland beveren": "Beveren", "zulte waregem": "Waregem", "heart of midlothian": "Hearts",
+    "amed sfk": "Amedspor", "caykur rizespor": "Rizespor", "corum fk": "Corum", "erzurum bb": "Erzurumspor", "goztepe": "Goztep", "istanbul basaksehir": "Buyuksehyr",
+    "aek athens": "AEK", "asteras tripoli": "Asteras Tripolis", "levadiakos": "Levadeiakos", "olympiacos": "Olympiakos",
+    "argentinos juniors": "Argentinos Jrs", "atletico tucuman": "Atl. Tucuman", "deportivo riestra": "Dep. Riestra", "estudiantes de la plata": "Estudiantes L.P.",
+    "estudiantes de rio cuarto": "Estudiantes Rio Cuarto", "gimnasia la plata": "Gimnasia L.P.", "independiente rivadavia": "Ind. Rivadavia",
+    "newell s old boys": "Newells Old Boys", "sarmiento junin": "Sarmiento Junin", "talleres cordoba": "Talleres Cordoba", "union santa fe": "Union de Santa Fe",
+    "belgrano cordoba": "Belgrano", "instituto cordoba": "Instituto", "central cordoba santiago del estero": "Central Cordoba", "gimnasia mendoza": "Gimnasia Mendoza",
+    "botafogo": "Botafogo RJ", "chapecoense": "Chapecoense-SC", "flamengo": "Flamengo RJ", "red bull bragantino": "Bragantino", "vasco da gama": "Vasco",
+    "america": "Club America", "atletico de san luis": "Atl. San Luis", "fc juarez": "Juarez", "guadalajara": "Guadalajara Chivas", "leon": "Club Leon",
+    "pumas unam": "UNAM Pumas", "tijuana": "Club Tijuana",
+}
+
+
+def eq_espn(n, equipos):
+    """Nombre del equipo tal como está en la página. None si no calza con seguridad."""
+    s, idx = simple(n), {simple(e): e for e in equipos}
+    if ESPN_EQUIPOS.get(s) in equipos:
+        return ESPN_EQUIPOS[s]
+    if s in idx and not (s in ESPN_EQUIPOS):
+        return idx[s]
+    c = {e for k, e in idx.items() if k not in AMBIGUOS and len(k) > 3 and f" {k} " in f" {s} "}
+    return c.pop() if len(c) == 1 else None
+
+
+def espn_dias(liga, desde, hasta):
+    """Partidos de una liga entre dos días: [(fecha UTC, local, visita, estado, goles local, goles visita)]"""
+    try:
+        ev = json.loads(bajar(ESPN.format(ESPN_LIGAS[liga], f"{desde:%Y%m%d}-{hasta:%Y%m%d}")))["events"]
+    except Exception:  # si no acepta el rango, se pide día por día
+        ev = []
+        for i in range((hasta - desde).days + 1):
+            ev += json.loads(bajar(ESPN.format(ESPN_LIGAS[liga], f"{desde + timedelta(days=i):%Y%m%d}")))["events"]
+            time.sleep(0.15)
+    o = {}
+    for x in ev:
+        c = {z["homeAway"]: z for z in x["competitions"][0]["competitors"]}
+        o[x["id"]] = (datetime.fromisoformat(x["date"].replace("Z", "+00:00")), c["home"]["team"]["displayName"], c["away"]["team"]["displayName"],
+                      x["status"]["type"]["name"], c["home"].get("score"), c["away"].get("score"))
+    return sorted(o.values(), key=lambda z: z[0])
+
+
+def espn_faltan(ahora, fx, ligas):
+    """Próximos partidos de las demás ligas que Football-Data aún no publica, sin cuotas."""
+    ya = [(l.split(";")[0], datetime.fromisoformat(l.split(";")[1][:10]), *l.split(";")[2:4]) for l in fx if l.count(";") > 3]
+    o, raros, fallas = [], set(), []
+    for k in ESPN_LIGAS:
+        if not ligas.get(k, {}).get("filas"):
+            continue
+        n, equipos = ligas[k]["nombre"], equipos_de(ligas[k]["filas"].split("\n"))
+        try:
+            for f, h, a, est, _, _ in espn_dias(k, ahora, ahora + timedelta(days=6)):
+                if est != "STATUS_SCHEDULED" or f < ahora - timedelta(hours=3):
+                    continue
+                eh, ea = eq_espn(h, equipos), eq_espn(a, equipos)
+                if not eh or not ea or eh == ea:
+                    raros.update(x for x, y in ((h, eh), (a, ea)) if not y)
+                    continue
+                c = f.astimezone(CHILE)
+                if any(z[0] == n and z[2:] == (eh, ea) and abs((z[1] - c.replace(tzinfo=None)).days) <= 3 for z in ya):
+                    continue
+                o.append(";".join(map(limpia, [n, f"{c:%Y-%m-%dT%H:%M}", eh, ea] + [""] * 9)))
+        except Exception as e:
+            fallas.append(f"{n}: {str(e)[-80:]}")
+        time.sleep(0.2)
+    if raros:
+        print("AVISO ESPN, equipos sin calce:", ", ".join(sorted(raros)))
+    if fallas:
+        print("AVISO ESPN:", " | ".join(fallas))
+    if len(fallas) > 6:
+        raise RuntimeError("ESPN no respondió en varias ligas")
+    return sorted(o)
+
+
 def main():
     ahora = datetime.now(timezone.utc)
     viejo = json.loads(SALIDA.read_text("utf-8")) if SALIDA.exists() else {}
@@ -1030,6 +1117,12 @@ def main():
         print(f"Premier: {len(faltan)} partidos agregados desde el calendario oficial.")
     except Exception as e:
         avisos.append(f"Calendario de la Premier: {str(e)[:150]}")
+    try:
+        faltan = espn_faltan(ahora, fx, ligas)
+        fx += faltan
+        print(f"Otras ligas: {len(faltan)} partidos agregados desde ESPN.")
+    except Exception as e:
+        avisos.append(f"Calendario de otras ligas: {str(e)[:150]}")
     fx += ep
 
     lol_filas = viejo.get("lol", {}).get("filas", "")
