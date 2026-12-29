@@ -519,7 +519,9 @@ const mercJug=x=>{const q=x.q||[];if(![0,1,2].every(i=>q[i]>1))return null;const
 const ESTAD=[['c','co','Córners','córners',[-1.5,-.5,.5]],['o','ta','Tiros al arco','tiros al arco',[-1.5,-.5,.5]],['t','ti','Tiros','tiros',[-2.5,-.5,1.5]]];
 const hay=(z,x)=>x.H[z||'g']!=null&&x.A[z||'g']!=null,cumple=(fn,z,x)=>hay(z,x)&&fn(x.H[z||'g'],x.A[z||'g']);
 function xestad(R){const o=[];if(!R)return o;for(const[m,k,g,n,L]of ESTAD)if(R[m]&&R[m].l)for(const d of L){const v=Math.round(R[m].l)+d,q=R.mas(m,Math.floor(v)),me=d===-.5;o.push([g,k+v,`Más de ${dec(v)} ${n}`,q,(x,y)=>x+y>v,m,me],[g,k+v+'u',`Menos de ${dec(v)} ${n}`,1-q,(x,y)=>x+y<v,m,me])}return o}
-function xmerc(r,A,B){const o=[['Quién gana','1','Gana '+A,r[1],(x,y)=>x>y],['Quién gana','X','Empate',r.X,(x,y)=>x===y],['Quién gana','2','Gana '+B,r[2],(x,y)=>x<y]];
+/* sobre 76% de "menos de 3,5" el cálculo prometía 84 y se cumplían 76 de cada 100, en 66 partidos ya jugados: ahí se frena */
+const freno=x=>x>.76?.76+(x-.76)*.25:x;
+function xmerc(r,A,B){r={...r,o35:1-freno(1-r.o35)};const o=[['Quién gana','1','Gana '+A,r[1],(x,y)=>x>y],['Quién gana','X','Empate',r.X,(x,y)=>x===y],['Quién gana','2','Gana '+B,r[2],(x,y)=>x<y]];
  for(const n of[2,3])o.push([`Más o menos de ${n},5`,'o'+n,`Más de ${n},5 goles entre los dos`,r['o'+n+'5'],(x,y)=>x+y>n],[`Más o menos de ${n},5`,'u'+n,`Menos de ${n},5 goles entre los dos`,1-r['o'+n+'5'],(x,y)=>x+y<=n]);
  o.push(['Ambos anotan','si','Ambos anotan: sí',r.am,(x,y)=>x>0&&y>0],['Ambos anotan','no','Ambos anotan: no',1-r.am,(x,y)=>!(x>0&&y>0)]);
  for(const[c,N,f]of[['h',A,(x,y)=>x],['a',B,(x,y)=>y]])for(const n of[0,1,2])o.push([(c==='h'?'Goles del local: ':'Goles de la visita: ')+N,c+n,`${N} marca más de ${n},5`,r[c+n],(x,y)=>f(x,y)>n],[(c==='h'?'Goles del local: ':'Goles de la visita: ')+N,c+n+'u',`${N} marca menos de ${n},5`,1-r[c+n],(x,y)=>f(x,y)<=n]);

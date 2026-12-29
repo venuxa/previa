@@ -1059,6 +1059,21 @@ def main():
         except Exception as e:
             avisos.append(f"{n}: {e}")
 
+    # enfrentamientos en la segunda división: sin esto, los recién ascendidos salen sin historial
+    for k, seg in {"E0": "E1", "SP1": "SP2", "I1": "I2", "D1": "D2", "F1": "F2", "SC0": "SC1"}.items():
+        z = h2h.get(k, {})
+        if k not in ligas or not z.get("filas") or z.get("seg") == temporada:
+            continue
+        try:
+            eq, rs = equipos_de(ligas[k]["filas"].split("\n")), []
+            for i in (3, 2, 1):
+                t = f"{(int(temporada[:2]) - i) % 100:02d}{(int(temporada[2:]) - i) % 100:02d}"
+                rs += filas(bajar(f"{BASE}mmz4281/{t}/{seg}.csv"))
+            nuevas = [l for l in guarda_h2h(rs, eq).split("\n") if l]
+            h2h[k] = {**z, "seg": temporada, "filas": "\n".join(sorted(set(z["filas"].split("\n")) | set(nuevas)))}
+        except Exception as e:
+            print("AVISO historial de segunda", seg, str(e)[-60:])
+
     for k, (n, pagina) in EXTRA.items():
         try:
             grupos = {}
