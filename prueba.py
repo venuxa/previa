@@ -1,14 +1,24 @@
-import json,time
-from urllib.request import Request,urlopen
-def b(u):
+import json
+from datetime import datetime,timedelta,timezone
+import actualizar as A
+d=json.load(open('datos.json'));L=d['ligas'];now=datetime.now(timezone.utc)
+for k in A.ESPN_LIGAS:
+    fs=[l.split(';') for l in L[k]['filas'].split('\n')];eq=A.equipos_de(L[k]['filas'].split('\n'))
     try:
-        with urlopen(Request(u,headers={"User-Agent":"Mozilla/5.0 (Previa, uso personal)"}),timeout=40) as r: return json.loads(r.read().decode())
-    except Exception as e:
-        return {"err":str(e)+" "+(e.read().decode()[:200] if hasattr(e,"read") else "")}
-B="https://site.api.espn.com/apis/site/v2/sports/soccer/%s/"
-print("EQ ned.1",json.dumps([x["team"]["displayName"] for x in b(B%"ned.1"+"teams?limit=60")["sports"][0]["leagues"][0]["teams"]],ensure_ascii=False))
-for q in ("dates=20261227-20270131","dates=20261228-20270106","limit=100&dates=20261228-20270106","dates=20261228-20261231","dates=20270103","dates=202701",""):
-    d=b(B%"esp.1"+"scoreboard?"+q); print("Q",q,len(d.get("events",[])),d.get("err",""),[x["date"] for x in d.get("events",[])][:4]); time.sleep(.3)
-for s in "esp.1 ita.1 ger.1 fra.1 por.1 ned.1 bel.1 sco.1 tur.1 gre.1 arg.1 bra.1 mex.1 chi.1".split():
-    d=b(B%s+"scoreboard?dates=20261228-20270106"); ev=d.get("events",[])
-    print("EV",s,len(ev),d.get("err",""),json.dumps([[x["date"],x["status"]["type"]["name"],x["status"]["type"]["state"]]+[c["homeAway"][0]+":"+c["team"]["displayName"] for c in x["competitions"][0]["competitors"]] for x in ev[:12]],ensure_ascii=False)); time.sleep(.3)
+        fin=datetime.fromisoformat(max(x[0] for x in fs)+'T12:00+00:00');ini=fin-timedelta(days=20)
+        ev=A.espn_dias(k,ini,fin+timedelta(days=1))
+        mine={(x[1],x[2]):x for x in fs if x[0]>=f"{ini:%Y-%m-%d}"}
+        ok=mal=0;bad=[];vis=set()
+        for f,h,a,est,g,q in ev:
+            p=(A.eq_espn(h,eq),A.eq_espn(a,eq))
+            if None in p: bad.append(('NOMBRE',h,a,p));continue
+            x=mine.get(p)
+            if not x: bad.append(('NO ESTA',str(f)[:10],p,est));continue
+            vis.add(p);dd=abs((datetime.fromisoformat(x[0])-f.replace(tzinfo=None)).total_seconds())/3600
+            if dd<=36 and (str(g),str(q))==(x[3],x[4]): ok+=1
+            else: mal+=1;bad.append(('DISTINTO',p,str(f),est,g,q,x[:5]))
+        print("RES",k,"espn",len(ev),"mios",len(mine),"ok",ok,"mal",mal,"faltan en espn",[m for m in mine if m not in vis][:5],"raros",bad[:6])
+    except Exception as e: print("RES",k,"ERR",repr(e)[:300])
+r=A.espn_faltan(now,d['fixtures']['filas'].split('\n'),L)
+print("RES NUEVOS",len(r))
+for x in r: print("RES >",x.rstrip(';'))
