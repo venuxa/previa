@@ -926,6 +926,22 @@ def canchas(ahora):
     return [{"f": f["kickoff_time"][:10], "h": eqs[f["team_h"]], "a": eqs[f["team_a"]], "H": lado(f["team_h"], eqs[f["team_a"]]), "A": lado(f["team_a"], eqs[f["team_h"]])} for f in prox]
 
 
+def premier_faltan(ahora, fx):
+    """Partidos de la Premier que Football-Data aún no publica (suele atrasarse con las fechas entre semana).
+    Salen del calendario oficial de Fantasy, sin cuotas: se completan solas cuando Football-Data los agrega."""
+    d = json.loads(bajar(FPL))
+    eqs = {t["id"]: eq_fpl(t["name"]) for t in d["teams"]}
+    ya, o = {tuple(l.split(";")[2:4]) for l in fx if l.startswith("Premier League;")}, []
+    for f in json.loads(bajar(FPL_BASE + "fixtures/")):
+        if not f.get("kickoff_time") or f.get("finished") or f.get("finished_provisional"):
+            continue
+        c = datetime.fromisoformat(f["kickoff_time"].replace("Z", "+00:00"))
+        h, a = eqs[f["team_h"]], eqs[f["team_a"]]
+        if ahora - timedelta(hours=3) <= c <= ahora + timedelta(days=9) and (h, a) not in ya:
+            o.append(";".join(map(limpia, ["Premier League", f"{c.astimezone(CHILE):%Y-%m-%dT%H:%M}", h, a] + [""] * 9)))
+    return sorted(o)
+
+
 def main():
     ahora = datetime.now(timezone.utc)
     viejo = json.loads(SALIDA.read_text("utf-8")) if SALIDA.exists() else {}
@@ -1008,6 +1024,12 @@ def main():
             avisos.append(f"Próximos partidos: {e}")
     if not ok_fx:
         fx = viejo.get("fixtures", {}).get("filas", "").split("\n")
+    try:
+        faltan = premier_faltan(ahora, fx)
+        fx += faltan
+        print(f"Premier: {len(faltan)} partidos agregados desde el calendario oficial.")
+    except Exception as e:
+        avisos.append(f"Calendario de la Premier: {str(e)[:150]}")
     fx += ep
 
     lol_filas = viejo.get("lol", {}).get("filas", "")
